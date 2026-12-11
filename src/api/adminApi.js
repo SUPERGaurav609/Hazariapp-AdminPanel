@@ -1,0 +1,119 @@
+﻿import { apiRequest } from './apiClient.js';
+
+const endpoints = {
+  contractors: '/admin/contractors',
+  workers: '/admin/workers',
+  sites: '/admin/sites',
+  attendance: '/admin/attendance',
+  advances: '/admin/advances',
+};
+
+export function getDashboard(token, signal, { refresh = false } = {}) {
+  const qs = refresh ? '?refresh=1' : '';
+  return apiRequest(`/admin/dashboard${qs}`, { token, signal });
+}
+
+export function getRecords(
+  section,
+  token,
+  { page = 1, limit = 25, q = '', tenantId = '', from = '', to = '', includeDeleted = false, refresh = false, signal } = {},
+) {
+  const endpoint = endpoints[section];
+  if (!endpoint) return Promise.resolve({ items: [], total: 0, page, limit, pages: 0 });
+  const query = new URLSearchParams({ page: String(page), limit: String(limit) });
+  if (q.trim()) query.set('q', q.trim());
+  if (tenantId.trim()) query.set('tenantId', tenantId.trim());
+  if (from) query.set('from', from);
+  if (to) query.set('to', to);
+  if (section === 'workers' && includeDeleted) query.set('includeDeleted', 'true');
+  if (refresh) query.set('refresh', '1');
+  return apiRequest(`${endpoint}?${query.toString()}`, { token, signal });
+}
+
+export function getContractorHistory(tenantId, token, { from = '', to = '', signal } = {}) {
+  const query = new URLSearchParams();
+  if (from) query.set('from', from);
+  if (to) query.set('to', to);
+  const qs = query.toString();
+  return apiRequest(`/admin/contractors/${encodeURIComponent(tenantId)}/history${qs ? `?${qs}` : ''}`, { token, signal });
+}
+
+export function updateContractorPlan(tenantId, plan, billing, expiry, token) {
+  return apiRequest(`/admin/contractors/${encodeURIComponent(tenantId)}/plan`, {
+    method: 'PATCH',
+    token,
+    body: { plan, billing, expiry },
+  });
+}
+
+export function toggleWorkerDelete(tenantId, workerId, token) {
+  return apiRequest(`/admin/workers/${encodeURIComponent(tenantId)}/${encodeURIComponent(workerId)}/toggle-delete`, {
+    method: 'PATCH',
+    token,
+  });
+}
+
+export function deleteSiteRecord(tenantId, siteId, token) {
+  return apiRequest(`/admin/sites/${encodeURIComponent(tenantId)}/${encodeURIComponent(siteId)}`, {
+    method: 'DELETE',
+    token,
+  });
+}
+
+export function deleteAttendanceRecord(tenantId, workerId, date, token) {
+  return apiRequest(
+    `/admin/attendance/${encodeURIComponent(tenantId)}/${encodeURIComponent(workerId)}/${encodeURIComponent(date)}`,
+    { method: 'DELETE', token },
+  );
+}
+
+export function deleteAdvanceRecord(tenantId, advanceId, token) {
+  return apiRequest(`/admin/advances/${encodeURIComponent(tenantId)}/${encodeURIComponent(advanceId)}`, {
+    method: 'DELETE',
+    token,
+  });
+}
+
+export function getReports(token, { tenantId = '', from = '', to = '', q = '', refresh = false, signal } = {}) {
+  const query = new URLSearchParams();
+  if (tenantId.trim()) query.set('tenantId', tenantId.trim());
+  if (from) query.set('from', from);
+  if (to) query.set('to', to);
+  if (q.trim()) query.set('q', q.trim());
+  if (refresh) query.set('refresh', '1');
+  const qs = query.toString();
+  return apiRequest(`/admin/reports${qs ? `?${qs}` : ''}`, { token, signal });
+}
+
+export function getSettings(token, signal, { refresh = false } = {}) {
+  const qs = refresh ? '?refresh=1' : '';
+  return apiRequest(`/admin/settings${qs}`, { token, signal });
+}
+
+export function getAdminPlans(token, signal, { refresh = false } = {}) {
+  const qs = refresh ? '?refresh=1' : '';
+  return apiRequest(`/admin/plans${qs}`, { token, signal });
+}
+
+export function createPlan(payload, token) {
+  return apiRequest('/admin/plans', {
+    method: 'POST',
+    token,
+    body: payload,
+  });
+}
+
+export function updatePlan(id, payload, token) {
+  return apiRequest(`/admin/plans/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    token,
+    body: payload,
+  });
+}
+
+export function deletePlan(id, token) {
+  return apiRequest(`/admin/plans/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    token,
+  });
+}
