@@ -153,17 +153,17 @@ export default function PlansSection({ token, onPlansChanged }) {
           <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold tracking-wider text-blue-700">
             LIVE APP CATALOG
           </span>
-          <h2 className="mt-2 text-xl font-bold text-slate-900">Plans &amp; subscriptions</h2>
-          <p className="mt-1 text-xs text-slate-500 sm:text-sm">
+          <h2 className="mt-2 text-xl font-semibold text-slate-800">Plans &amp; subscriptions</h2>
+          <p className="mt-1 text-xs text-slate-500">
             Manage live subscription plans synced directly to the Meri Hajri mobile app.
           </p>
         </div>
         <button
           type="button"
           onClick={openCreate}
-          className="shrink-0 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-blue-700"
+          className="shrink-0 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-medium text-white shadow-sm transition hover:bg-blue-700"
         >
-          + Add New Plan
+          + Add Plan
         </button>
         <div className="flex flex-wrap items-center gap-2">
           <input
@@ -184,9 +184,9 @@ export default function PlansSection({ token, onPlansChanged }) {
           <button
             type="button"
             onClick={openCreate}
-            className="shrink-0 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-blue-700"
+            className="shrink-0 rounded-xl bg-blue-600 px-4 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-blue-700"
           >
-            + Add New Plan
+            + Add Plan
           </button>
         </div>
       </div>
@@ -197,7 +197,7 @@ export default function PlansSection({ token, onPlansChanged }) {
       {(creating || editingId) && (
         <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl border border-blue-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900">
+            <h3 className="text-sm font-semibold text-slate-800">
               {creating ? 'Create New Subscription Plan' : `Edit Plan: ${editingId}`}
             </h3>
             <button type="button" onClick={closeForm} className="text-xs font-semibold text-slate-500 hover:text-slate-800">
@@ -391,8 +391,8 @@ export default function PlansSection({ token, onPlansChanged }) {
                     )}
                   </div>
                 </div>
-                <h3 className="mt-2 text-lg font-bold text-slate-900">{plan.title}</h3>
-                <p className="mt-3 text-2xl font-bold text-slate-900">
+                <h3 className="mt-2 text-base font-semibold text-slate-800">{plan.title}</h3>
+                <p className="mt-3 text-xl font-semibold text-slate-800">
                   ₹{plan.monthlyPrice}
                   <span className="text-xs font-medium text-slate-400"> / month</span>
                 </p>
@@ -419,7 +419,7 @@ export default function PlansSection({ token, onPlansChanged }) {
                   <button
                     type="button"
                     onClick={() => openEdit(plan)}
-                    className="flex-1 rounded-lg border border-blue-200 bg-blue-50 py-1.5 text-[11px] font-semibold text-blue-700 hover:bg-blue-100"
+                    className="flex-1 rounded-lg border border-blue-200 bg-blue-50 py-1.5 text-[11px] font-medium text-blue-600 hover:bg-blue-100"
                   >
                     Edit Plan
                   </button>

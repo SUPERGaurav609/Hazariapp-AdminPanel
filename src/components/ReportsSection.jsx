@@ -187,7 +187,7 @@ export default function ReportsSection({ token, onOpenContractor }) {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[820px] text-left">
             <thead>
-              <tr className="bg-slate-50/90 text-[10px] font-bold tracking-wider text-slate-400">
+              <tr className="bg-slate-50/90 text-[10px] font-medium tracking-widest text-slate-400">
                 <th className="px-5 py-3">CONTRACTOR</th>
                 <th className="px-5 py-3">SITES</th>
                 <th className="px-5 py-3">WORKERS</th>
@@ -202,7 +202,7 @@ export default function ReportsSection({ token, onOpenContractor }) {
               {data.items.map((row) => (
                 <tr key={row.tenantId} className="hover:bg-slate-50/70">
                   <td className="px-5 py-3.5">
-                    <p className="font-semibold text-slate-800">{row.businessName !== '-' ? row.businessName : row.contractorName}</p>
+                    <p className="font-medium text-slate-700">{row.businessName !== '-' ? row.businessName : row.contractorName}</p>
                     <p className="text-[11px] text-slate-400">
                       {row.contractorName} &bull; {row.phone}
                     </p>
@@ -210,9 +210,9 @@ export default function ReportsSection({ token, onOpenContractor }) {
                   <td className="px-5 py-3.5 font-medium tabular-nums text-slate-700">{row.sitesCount}</td>
                   <td className="px-5 py-3.5 font-medium tabular-nums text-slate-700">{row.activeWorkersCount}</td>
                   <td className="px-5 py-3.5 font-medium tabular-nums text-slate-700">{row.totalHajri}</td>
-                  <td className="px-5 py-3.5 font-semibold tabular-nums text-emerald-700">{formatInr(row.totalWages)}</td>
-                  <td className="px-5 py-3.5 font-semibold tabular-nums text-orange-600">{formatInr(row.totalAdvances)}</td>
-                  <td className={`px-5 py-3.5 font-bold tabular-nums ${row.netPayable >= 0 ? 'text-blue-700' : 'text-red-600'}`}>
+                  <td className="px-5 py-3.5 font-medium tabular-nums text-emerald-600">{formatInr(row.totalWages)}</td>
+                  <td className="px-5 py-3.5 font-medium tabular-nums text-orange-500">{formatInr(row.totalAdvances)}</td>
+                  <td className={`px-5 py-3.5 font-semibold tabular-nums ${row.netPayable >= 0 ? 'text-blue-600' : 'text-red-500'}`}>
                     {formatInr(row.netPayable)}
                   </td>
                   <td className="px-5 py-3.5">

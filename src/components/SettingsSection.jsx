@@ -66,26 +66,26 @@ export default function SettingsSection({ token, onOpenContractor }) {
           ['Advances', cols.advances],
         ].map(([label, count]) => (
           <div key={label} className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
-            <p className="text-xs font-semibold text-slate-500">{label} in DB</p>
-            <p className="mt-1.5 text-2xl font-bold tabular-nums text-slate-900">{Number(count || 0).toLocaleString('en-IN')}</p>
+            <p className="text-xs font-medium text-slate-500">{label} in DB</p>
+            <p className="mt-1.5 text-2xl font-semibold tabular-nums text-slate-800">{Number(count || 0).toLocaleString('en-IN')}</p>
           </div>
         ))}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <article className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-          <h3 className="text-sm font-bold text-slate-900">Admin Accounts</h3>
+          <h3 className="text-sm font-semibold text-slate-800">Admin Accounts</h3>
           <p className="mt-1 text-xs text-slate-500">Registered console administrators</p>
           <div className="mt-4 divide-y divide-slate-100">
             {data?.admins?.map((adm) => (
               <div key={adm.email} className="flex items-center justify-between py-2.5 text-xs">
                 <div>
-                  <p className="font-semibold text-slate-800">{adm.displayName || adm.email}</p>
+                  <p className="font-medium text-slate-700">{adm.displayName || adm.email}</p>
                   <p className="text-[11px] text-slate-400">{adm.email}</p>
                 </div>
                 <span
-                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                    adm.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-medium ${
+                    adm.isActive ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'
                   }`}
                 >
                   {adm.isActive ? 'Active' : 'Inactive'}
@@ -96,13 +96,13 @@ export default function SettingsSection({ token, onOpenContractor }) {
         </article>
 
         <article className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-          <h3 className="text-sm font-bold text-slate-900">Recent Contractor Sync Activity</h3>
+          <h3 className="text-sm font-semibold text-slate-800">Recent Contractor Sync Activity</h3>
           <p className="mt-1 text-xs text-slate-500">Latest contractor accounts synced from the Flutter app</p>
           <div className="mt-4 divide-y divide-slate-100">
             {data?.recentSyncs?.map((c) => (
               <div key={c.tenantId} className="flex items-center justify-between gap-2 py-2.5 text-xs">
                 <div className="min-w-0">
-                  <p className="truncate font-semibold text-slate-800">{c.businessName || c.name || c.tenantId}</p>
+                  <p className="truncate font-medium text-slate-700">{c.businessName || c.name || c.tenantId}</p>
                   <p className="text-[11px] text-slate-400">
                     {c.subscriptionPlan || 'FREE'} &bull;{' '}
                     {c.updatedAt ? new Date(c.updatedAt).toLocaleString('en-IN') : 'Synced'}

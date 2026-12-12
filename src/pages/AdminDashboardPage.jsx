@@ -133,11 +133,11 @@ function Icon({ name, className = 'size-5' }) {
     search: <><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></>,
     refresh: <><path d="M21 12a9 9 0 1 1-2.64-6.36" /><path d="M21 3v6h-6" /></>,
   }
-  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>
+  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>
 }
 
 function BrandMark() {
-  return <span className="grid size-10 shrink-0 place-items-center rounded-[13px] bg-gradient-to-br from-orange-400 to-orange-600 text-xl font-extrabold text-white shadow-lg shadow-orange-950/20">H</span>
+  return <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-orange-400 to-orange-600 text-lg font-semibold text-white shadow-md shadow-orange-500/20">H</span>
 }
 
 function NavButton({ item, active, onClick, compact = false }) {
@@ -145,11 +145,11 @@ function NavButton({ item, active, onClick, compact = false }) {
     <button
       onClick={onClick}
       type="button"
-      className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium transition ${
-        active ? 'bg-blue-600 text-white shadow-lg shadow-blue-950/20' : 'text-slate-400 hover:bg-white/[0.06] hover:text-white'
+      className={`group flex items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] font-medium transition ${
+        active ? 'bg-blue-600 text-white' : 'text-slate-400 hover:bg-white/[0.05] hover:text-slate-200'
       } ${compact ? 'w-auto shrink-0' : 'w-full'}`}
     >
-      <Icon name={item.icon} className={`size-[18px] shrink-0 ${active ? 'text-white' : 'text-slate-500 group-hover:text-slate-300'}`} />
+      <Icon name={item.icon} className={`size-4 shrink-0 ${active ? 'text-white' : 'text-slate-500 group-hover:text-slate-300'}`} />
       <span className="whitespace-nowrap">{item.label}</span>
     </button>
   )
@@ -157,23 +157,23 @@ function NavButton({ item, active, onClick, compact = false }) {
 
 function StatCard({ label, value, note, icon, tint }) {
   const tints = {
-    blue: 'bg-blue-50 text-blue-700 ring-blue-100',
-    orange: 'bg-orange-50 text-orange-700 ring-orange-100',
-    green: 'bg-emerald-50 text-emerald-700 ring-emerald-100',
-    violet: 'bg-violet-50 text-violet-700 ring-violet-100',
+    blue: 'bg-blue-50 text-blue-600 ring-blue-100',
+    orange: 'bg-orange-50 text-orange-600 ring-orange-100',
+    green: 'bg-emerald-50 text-emerald-600 ring-emerald-100',
+    violet: 'bg-violet-50 text-violet-600 ring-violet-100',
   }
   return (
-    <article className="rounded-2xl border border-slate-200/70 bg-white p-4 shadow-[0_8px_30px_-24px_rgba(15,23,42,0.35)] transition hover:-translate-y-0.5 hover:shadow-md sm:p-5">
+    <article className="rounded-2xl border border-slate-200/60 bg-white p-5 shadow-sm transition hover:shadow-md">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate text-xs font-semibold text-slate-500">{label}</p>
-          <p className="mt-2 text-[27px] font-bold leading-none tracking-tight text-slate-900">{value}</p>
+          <p className="text-xs font-medium text-slate-500">{label}</p>
+          <p className="mt-2 text-2xl font-semibold leading-none tracking-tight text-slate-900">{value}</p>
         </div>
-        <span className={`grid size-10 shrink-0 place-items-center rounded-xl ring-1 ${tints[tint]}`}>
-          <Icon name={icon} className="size-[18px]" />
+        <span className={`grid size-9 shrink-0 place-items-center rounded-xl ring-1 ${tints[tint]}`}>
+          <Icon name={icon} className="size-4" />
         </span>
       </div>
-      <p className="mt-3 truncate text-[10px] text-slate-400">{note}</p>
+      <p className="mt-3 text-[11px] text-slate-400">{note}</p>
     </article>
   )
 }
@@ -268,7 +268,7 @@ function RecordsTable({ activePage, section, records, loading, error, page, page
           <thead>
             <tr className="bg-slate-50/80">
               {fields.map(([, label]) => (
-                <th key={label} className="px-4 py-3 text-[10px] font-bold tracking-[0.12em] text-slate-400">{label}</th>
+                <th key={label} className="px-4 py-3 text-[10px] font-medium tracking-widest text-slate-400">{label}</th>
               ))}
             </tr>
           </thead>
@@ -325,7 +325,7 @@ function RecordsTable({ activePage, section, records, loading, error, page, page
                           {row.tenantId || '-'}
                         </button>
                       ) : field === 'workerStatus' ? (
-                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${isDeleted ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'}`}>
+                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${isDeleted ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'}`}>
                           {isDeleted ? 'Deleted' : 'Active'}
                         </span>
                       ) : field === 'rowAction' ? (
@@ -343,15 +343,15 @@ function RecordsTable({ activePage, section, records, loading, error, page, page
                         </button>
                       ) : field === 'name' && activePage === 'contractors' ? (
                         <div>
-                          <p className="font-semibold text-slate-800">{row.businessName || row.name || '-'}</p>
+                          <p className="font-medium text-slate-700">{row.businessName || row.name || '-'}</p>
                           <p className="text-[11px] text-slate-400">{row.name || '-'}</p>
                         </div>
                       ) : (
                         <span className={
-                          field === 'name' ? 'font-semibold text-slate-800'
-                            : field === 'totalWages' ? 'font-semibold text-emerald-700'
-                            : field === 'totalAdvances' || field === 'amount' ? 'font-semibold text-orange-600'
-                            : field === 'netPayable' ? `font-bold ${(row.stats?.netPayable ?? 0) >= 0 ? 'text-blue-700' : 'text-red-600'}`
+                          field === 'name' ? 'font-medium text-slate-700'
+                            : field === 'totalWages' ? 'font-medium text-emerald-600'
+                            : field === 'totalAdvances' || field === 'amount' ? 'font-medium text-orange-500'
+                            : field === 'netPayable' ? `font-semibold ${(row.stats?.netPayable ?? 0) >= 0 ? 'text-blue-600' : 'text-red-500'}`
                             : ''
                         }>
                           {displayValue(field, row)}
@@ -366,7 +366,7 @@ function RecordsTable({ activePage, section, records, loading, error, page, page
               <tr>
                 <td colSpan={fields.length} className="px-6 py-16 text-center">
                   <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-slate-100 text-slate-400"><Icon name={section.icon} /></span>
-                  <p className="mt-3 text-sm font-semibold text-slate-700">No records found</p>
+                  <p className="mt-3 text-sm font-medium text-slate-600">No records found</p>
                   <p className="mt-1 text-xs text-slate-400">There are no matching records for this section.</p>
                 </td>
               </tr>
@@ -382,8 +382,8 @@ function RecordsTable({ activePage, section, records, loading, error, page, page
       <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3">
         <span className="text-[11px] text-slate-400">Page {page} of {Math.max(pages, 1)}</span>
         <div className="flex gap-2">
-          <button type="button" disabled={page <= 1} onClick={() => onPageChange(page - 1)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-[11px] font-semibold text-slate-600 disabled:opacity-40">Previous</button>
-          <button type="button" disabled={page >= pages} onClick={() => onPageChange(page + 1)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-[11px] font-semibold text-slate-600 disabled:opacity-40">Next</button>
+          <button type="button" disabled={page <= 1} onClick={() => onPageChange(page - 1)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-[11px] font-medium text-slate-600 disabled:opacity-40">Previous</button>
+          <button type="button" disabled={page >= pages} onClick={() => onPageChange(page + 1)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-[11px] font-medium text-slate-600 disabled:opacity-40">Next</button>
         </div>
       </div>
     </section>
@@ -507,19 +507,19 @@ export default function AdminDashboardPage({ session, onSignOut }) {
   return (
     <div className="min-h-screen bg-[#f5f7fb] text-slate-900 lg:h-dvh lg:overflow-hidden">
       <div className="flex min-h-screen lg:h-full lg:min-h-0">
-        <aside className="hidden w-[258px] shrink-0 flex-col bg-[#111c31] px-4 py-5 text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:overflow-hidden">
-          <div className="flex shrink-0 items-center gap-3 px-2 pb-7">
+        <aside className="hidden w-[240px] shrink-0 flex-col bg-[#0f172a] px-3 py-5 text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:overflow-hidden">
+          <div className="flex shrink-0 items-center gap-2.5 px-2 pb-6">
             <BrandMark />
             <div>
-              <p className="text-sm font-extrabold tracking-[0.13em]">MERI HAJRI</p>
-              <p className="mt-0.5 text-[11px] text-slate-400">ADMIN CONSOLE</p>
+              <p className="text-xs font-semibold tracking-widest text-white">MERI HAJRI</p>
+              <p className="mt-0.5 text-[10px] text-slate-500">ADMIN CONSOLE</p>
             </div>
           </div>
-          <nav className="min-h-0 flex-1 space-y-6 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <nav className="min-h-0 flex-1 space-y-5 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {navGroups.map((group) => (
               <div key={group.label}>
-                <p className="mb-2 px-3 text-[9px] font-bold tracking-[0.16em] text-slate-500">{group.label}</p>
-                <div className="space-y-1">
+                <p className="mb-1.5 px-3 text-[9px] font-semibold tracking-widest text-slate-600">{group.label}</p>
+                <div className="space-y-0.5">
                   {group.items.map((item) => (
                     <NavButton key={item.id} item={item} active={activePage === item.id} onClick={() => setActivePage(item.id)} />
                   ))}
@@ -527,33 +527,33 @@ export default function AdminDashboardPage({ session, onSignOut }) {
               </div>
             ))}
           </nav>
-          <button type="button" onClick={onSignOut} className="mt-3 flex shrink-0 items-center gap-3 rounded-xl bg-red-600 px-3 py-2.5 text-left text-xs font-semibold text-white transition hover:bg-red-700">
-            <Icon name="signout" className="size-[18px]" />Sign out
+          <button type="button" onClick={onSignOut} className="mt-3 flex shrink-0 items-center gap-2.5 rounded-lg border border-red-900/40 bg-red-950/30 px-3 py-2 text-left text-xs font-medium text-red-400 transition hover:bg-red-950/50">
+            <Icon name="signout" className="size-4" />Sign out
           </button>
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col lg:h-dvh lg:min-h-0 lg:overflow-hidden">
-          <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
-            <div className="flex h-[70px] items-center justify-between gap-4 px-4 sm:px-7 xl:px-10">
+          <header className="sticky top-0 z-20 border-b border-slate-200/60 bg-white/95 backdrop-blur-xl">
+            <div className="flex h-16 items-center justify-between gap-4 px-5 sm:px-7 xl:px-8">
               <div className="flex min-w-0 items-center gap-3">
-                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#111c31] text-lg font-extrabold text-orange-400 lg:hidden">H</span>
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#0f172a] text-base font-semibold text-orange-400 lg:hidden">H</span>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-slate-900">{activePage === 'dashboard' ? 'Dashboard' : activeSection?.title || 'Plans & subscriptions'}</p>
+                  <p className="truncate text-sm font-semibold text-slate-800">{activePage === 'dashboard' ? 'Dashboard' : activeSection?.title || 'Plans & subscriptions'}</p>
                   <p className="hidden text-[11px] text-slate-400 sm:block">Meri Hajri <span className="mx-1 text-slate-300">/</span> Admin console</p>
                 </div>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
                 <div className="hidden text-right sm:block">
-                  <p className="text-xs font-semibold text-slate-800">{adminName}</p>
-                  <p className="mt-0.5 text-[10px] text-slate-400">System administrator</p>
+                  <p className="text-xs font-medium text-slate-700">{adminName}</p>
+                  <p className="mt-0.5 text-[10px] text-slate-400">Administrator</p>
                 </div>
-                <span className="grid size-9 place-items-center rounded-xl bg-blue-100 text-xs font-bold text-blue-700">{adminName.slice(0, 1).toUpperCase()}</span>
-                <button type="button" onClick={onSignOut} aria-label="Sign out" className="grid size-9 place-items-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 lg:hidden">
-                  <Icon name="signout" className="size-[18px]" />
+                <span className="grid size-8 place-items-center rounded-lg bg-blue-50 text-xs font-semibold text-blue-600">{adminName.slice(0, 1).toUpperCase()}</span>
+                <button type="button" onClick={onSignOut} aria-label="Sign out" className="grid size-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 lg:hidden">
+                  <Icon name="signout" className="size-4" />
                 </button>
               </div>
             </div>
-            <nav className="flex gap-1 overflow-x-auto border-t border-slate-100 px-4 py-2.5 lg:hidden">
+            <nav className="flex gap-1 overflow-x-auto border-t border-slate-100 px-4 py-2 lg:hidden">
               {menuItems.map((item) => <NavButton key={item.id} item={item} active={activePage === item.id} onClick={() => setActivePage(item.id)} compact />)}
             </nav>
           </header>
@@ -561,21 +561,20 @@ export default function AdminDashboardPage({ session, onSignOut }) {
           <main className="mx-auto w-full max-w-[1500px] flex-1 px-4 py-6 sm:px-7 sm:py-8 xl:px-10 lg:min-h-0 lg:overflow-y-auto">
             {activePage === 'dashboard' ? (
               <div className="space-y-5">
-                <section className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#182b4d] via-[#14213a] to-[#101a2d] px-5 py-6 text-white shadow-xl shadow-slate-900/10 sm:px-7 sm:py-7">
-                  <div className="pointer-events-none absolute -right-16 -top-28 size-80 rounded-full bg-blue-500/20 blur-3xl" />
-                  <div className="pointer-events-none absolute right-1/4 -bottom-40 size-72 rounded-full bg-orange-500/10 blur-3xl" />
-                  <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-                    <div className="max-w-2xl">
-                      <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.07] px-3 py-1.5 text-[10px] font-bold tracking-[0.14em] text-blue-100">
+                <section className="relative overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#0f172a_0%,#1e293b_100%)] px-6 py-6 text-white sm:px-7">
+                  <div className="pointer-events-none absolute -right-16 -top-16 size-64 rounded-full bg-blue-500/10 blur-3xl" />
+                  <div className="relative flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+                    <div className="max-w-xl">
+                      <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[10px] font-medium tracking-widest text-slate-300">
                         <span className="size-1.5 rounded-full bg-emerald-400" />CENTRAL ADMIN OVERVIEW
                       </div>
-                      <h1 className="text-2xl font-bold tracking-tight sm:text-[32px]">Good day, {adminName.split('@')[0]}</h1>
-                      <p className="mt-2 max-w-xl text-xs leading-5 text-slate-300 sm:text-sm">One place to oversee every contractor, worker, worksite, attendance record, wage ledger and plan.</p>
+                      <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Good day, {adminName.split('@')[0]}</h1>
+                      <p className="mt-1.5 max-w-lg text-xs leading-relaxed text-slate-400">One place to oversee every contractor, worker, worksite, attendance record, wage ledger and plan.</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2 text-[11px] font-medium text-slate-200"><Icon name="calendar" className="size-4 text-blue-300" />{today}</span>
-                      <button type="button" onClick={() => setRefreshKey((value) => value + 1)} className="inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-[11px] font-bold text-slate-800 transition hover:bg-blue-50"><Icon name="refresh" className={`size-4 ${loading ? 'animate-spin' : ''}`} />Refresh data</button>
-                      <span className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-[11px] font-semibold ${error ? 'border-red-300/20 bg-red-400/10 text-red-200' : overview ? 'border-emerald-300/20 bg-emerald-400/10 text-emerald-200' : 'border-blue-300/20 bg-blue-400/10 text-blue-100'}`}>
+                      <span className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-[11px] text-slate-300"><Icon name="calendar" className="size-3.5 text-blue-300" />{today}</span>
+                      <button type="button" onClick={() => setRefreshKey((value) => value + 1)} className="inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-[11px] font-medium text-slate-800 transition hover:bg-blue-50"><Icon name="refresh" className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />Refresh</button>
+                      <span className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-[11px] ${error ? 'border-red-300/20 bg-red-400/10 text-red-300' : overview ? 'border-emerald-300/20 bg-emerald-400/10 text-emerald-300' : 'border-blue-300/20 bg-blue-400/10 text-blue-200'}`}>
                         <span className={`size-1.5 rounded-full ${error ? 'bg-red-400' : overview ? 'bg-emerald-400' : 'bg-blue-300'}`} />
                         {error ? 'API offline' : overview ? 'Live data' : loading ? 'Loading' : 'Connecting'}
                       </span>
@@ -594,19 +593,19 @@ export default function AdminDashboardPage({ session, onSignOut }) {
 
                 {overview?.financials && (
                   <section className="grid gap-3 sm:grid-cols-3">
-                    <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
-                      <p className="text-xs font-semibold text-slate-500">Total Wages Earned (All Workspaces)</p>
-                      <p className="mt-1.5 text-2xl font-bold text-emerald-700">{formatInr(overview.financials.totalWages)}</p>
+                    <div className="rounded-2xl border border-slate-200/60 bg-white p-5 shadow-sm">
+                      <p className="text-xs font-medium text-slate-500">Total Wages Earned</p>
+                      <p className="mt-2 text-2xl font-semibold text-emerald-600">{formatInr(overview.financials.totalWages)}</p>
                       <p className="mt-1 text-[11px] text-slate-400">Across {overview.financials.totalHajri} total hajri units</p>
                     </div>
-                    <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
-                      <p className="text-xs font-semibold text-slate-500">Total Advances Paid</p>
-                      <p className="mt-1.5 text-2xl font-bold text-orange-600">{formatInr(overview.financials.totalAdvances)}</p>
+                    <div className="rounded-2xl border border-slate-200/60 bg-white p-5 shadow-sm">
+                      <p className="text-xs font-medium text-slate-500">Total Advances Paid</p>
+                      <p className="mt-2 text-2xl font-semibold text-orange-500">{formatInr(overview.financials.totalAdvances)}</p>
                       <p className="mt-1 text-[11px] text-slate-400">Today: {formatInr(overview.counts.advancesTodayAmount)}</p>
                     </div>
-                    <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
-                      <p className="text-xs font-semibold text-slate-500">Net Payable Balance</p>
-                      <p className={`mt-1.5 text-2xl font-bold ${overview.financials.netPayable >= 0 ? 'text-blue-700' : 'text-red-600'}`}>
+                    <div className="rounded-2xl border border-slate-200/60 bg-white p-5 shadow-sm">
+                      <p className="text-xs font-medium text-slate-500">Net Payable Balance</p>
+                      <p className={`mt-2 text-2xl font-semibold ${overview.financials.netPayable >= 0 ? 'text-blue-600' : 'text-red-500'}`}>
                         {formatInr(overview.financials.netPayable)}
                       </p>
                       <p className="mt-1 text-[11px] text-slate-400">Wages minus advances across platform</p>
@@ -616,10 +615,10 @@ export default function AdminDashboardPage({ session, onSignOut }) {
 
                 <section className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(290px,0.85fr)]">
                   <article className="overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-sm">
-                    <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-6">
+                    <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
                       <div>
-                        <h2 className="text-sm font-bold text-slate-900">Latest attendance</h2>
-                        <p className="mt-1 text-[11px] text-slate-500">Recent records across contractor workspaces (click workspace for full history)</p>
+                        <h2 className="text-sm font-semibold text-slate-800">Latest attendance</h2>
+                        <p className="mt-0.5 text-[11px] text-slate-400">Recent records across contractor workspaces</p>
                       </div>
                       <button onClick={() => setActivePage('attendance')} type="button" className="rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-blue-700 transition hover:bg-blue-50">
                         View history <Icon name="arrow" className="ml-1 inline size-3.5" />
@@ -630,21 +629,21 @@ export default function AdminDashboardPage({ session, onSignOut }) {
                         <thead>
                           <tr className="bg-slate-50/70">
                             {['WORKER', 'WORKSPACE', 'DATE', 'STATUS'].map((heading) => (
-                              <th key={heading} className="px-5 py-2.5 text-[9px] font-bold tracking-[0.12em] text-slate-400 sm:px-6">{heading}</th>
+                              <th key={heading} className="px-5 py-2.5 text-[9px] font-medium tracking-widest text-slate-400">{heading}</th>
                             ))}
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                           {overview?.recentAttendance?.map((row, index) => (
                             <tr key={`${row.tenantId}-${row.id || index}`} className="hover:bg-slate-50/60">
-                              <td className="px-5 py-3 text-xs font-semibold text-slate-800 sm:px-6">{row.workerName || `Worker #${row.workerId}`}</td>
+                              <td className="px-5 py-3 text-xs font-medium text-slate-700">{row.workerName || `Worker #${row.workerId}`}</td>
                               <td className="max-w-40 truncate px-5 py-3 text-xs sm:px-6">
                                 <button type="button" onClick={() => setSelectedTenantId(row.tenantId)} className="text-blue-700 underline hover:text-blue-900">
                                   {row.contractorBusiness || row.contractorName || row.tenantId}
                                 </button>
                               </td>
-                              <td className="whitespace-nowrap px-5 py-3 text-xs text-slate-500 sm:px-6">{row.date}</td>
-                              <td className="px-5 py-3 sm:px-6"><span className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700">{row.status || 'P'} - {row.units ?? 1}</span></td>
+                              <td className="whitespace-nowrap px-5 py-3 text-xs text-slate-400">{row.date}</td>
+                              <td className="px-5 py-3"><span className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-medium text-emerald-600">{row.status || 'P'} - {row.units ?? 1}</span></td>
                             </tr>
                           ))}
                           {!overview?.recentAttendance?.length && (
@@ -658,8 +657,8 @@ export default function AdminDashboardPage({ session, onSignOut }) {
                   <article className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-sm sm:p-6">
                     <div className="flex items-start justify-between">
                       <div>
-                        <h2 className="text-sm font-bold text-slate-900">Subscription plans</h2>
-                        <p className="mt-1 text-[11px] text-slate-500">Contractor accounts by plan</p>
+                        <h2 className="text-sm font-semibold text-slate-800">Subscription plans</h2>
+                        <p className="mt-0.5 text-[11px] text-slate-400">Contractor accounts by plan</p>
                       </div>
                       <span className="grid size-9 place-items-center rounded-xl bg-violet-50 text-violet-700"><Icon name="plan" className="size-[18px]" /></span>
                     </div>
@@ -672,8 +671,8 @@ export default function AdminDashboardPage({ session, onSignOut }) {
                         return (
                           <div key={plan.id}>
                             <div className="mb-1.5 flex items-center justify-between gap-3">
-                              <span className="text-xs font-semibold text-slate-700">{plan.title || plan.id}</span>
-                              <span className="text-[11px] font-bold text-slate-500">{count}</span>
+                              <span className="text-xs font-medium text-slate-600">{plan.title || plan.id}</span>
+                              <span className="text-[11px] text-slate-400">{count}</span>
                             </div>
                             <div className="h-2 overflow-hidden rounded-full bg-slate-100">
                               <div className={`h-full rounded-full transition-all duration-500 ${barColor}`} style={{ width: `${width}%` }} />
@@ -682,7 +681,7 @@ export default function AdminDashboardPage({ session, onSignOut }) {
                         )
                       })}
                     </div>
-                    <button onClick={() => setActivePage('plans')} type="button" className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 py-2.5 text-[11px] font-bold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700">
+                    <button onClick={() => setActivePage('plans')} type="button" className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 py-2.5 text-[11px] font-medium text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600">
                       View plan details <Icon name="arrow" className="size-3.5" />
                     </button>
                   </article>
@@ -692,8 +691,8 @@ export default function AdminDashboardPage({ session, onSignOut }) {
                   <article className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-sm sm:p-6">
                     <div className="flex items-center justify-between">
                       <div>
-                        <h2 className="text-sm font-bold text-slate-900">Advance activity</h2>
-                        <p className="mt-1 text-[11px] text-slate-500">Recent worker payments</p>
+                        <h2 className="text-sm font-semibold text-slate-800">Advance activity</h2>
+                        <p className="mt-0.5 text-[11px] text-slate-400">Recent worker payments</p>
                       </div>
                       <span className="grid size-9 place-items-center rounded-xl bg-orange-50 text-orange-700"><Icon name="wallet" className="size-[18px]" /></span>
                     </div>
@@ -701,7 +700,7 @@ export default function AdminDashboardPage({ session, onSignOut }) {
                       {overview?.recentAdvances?.slice(0, 4).map((row, index) => (
                         <div key={`${row.tenantId}-${row.id || index}`} className="flex items-center justify-between gap-3 py-3">
                           <div className="min-w-0">
-                            <p className="truncate text-xs font-semibold text-slate-800">{row.workerName || `Worker #${row.workerId}`}</p>
+                            <p className="truncate text-xs font-medium text-slate-700">{row.workerName || `Worker #${row.workerId}`}</p>
                             <p className="mt-1 truncate text-[10px] text-slate-400">
                               <button type="button" onClick={() => setSelectedTenantId(row.tenantId)} className="text-blue-700 underline">
                                 {row.contractorBusiness || row.contractorName || row.tenantId}
@@ -709,12 +708,12 @@ export default function AdminDashboardPage({ session, onSignOut }) {
                               {' '}- {row.date}
                             </p>
                           </div>
-                          <span className="shrink-0 text-xs font-bold text-orange-700">{formatInr(row.amount)}</span>
+                          <span className="shrink-0 text-xs font-semibold text-orange-500">{formatInr(row.amount)}</span>
                         </div>
                       ))}
                       {!overview?.recentAdvances?.length && <p className="py-8 text-center text-xs text-slate-400">{loading ? 'Loading advances...' : 'No advance records found.'}</p>}
                     </div>
-                    <button onClick={() => setActivePage('advances')} type="button" className="mt-2 text-[11px] font-bold text-blue-700 hover:text-blue-900">
+                    <button onClick={() => setActivePage('advances')} type="button" className="mt-2 text-[11px] font-medium text-blue-600 hover:text-blue-800">
                       Open wage ledger <Icon name="arrow" className="ml-1 inline size-3.5" />
                     </button>
                   </article>
@@ -722,14 +721,14 @@ export default function AdminDashboardPage({ session, onSignOut }) {
                   <article className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-sm sm:p-6">
                     <div className="flex items-center justify-between">
                       <div>
-                        <h2 className="text-sm font-bold text-slate-900">Admin shortcuts</h2>
-                        <p className="mt-1 text-[11px] text-slate-500">Open a section to manage app records</p>
+                        <h2 className="text-sm font-semibold text-slate-800">Admin shortcuts</h2>
+                        <p className="mt-0.5 text-[11px] text-slate-400">Open a section to manage app records</p>
                       </div>
                       <span className="grid size-9 place-items-center rounded-xl bg-blue-50 text-blue-700"><Icon name="grid" className="size-[18px]" /></span>
                     </div>
                     <div className="mt-4 grid grid-cols-2 gap-2">
                       {[{ id: 'contractors', label: 'Contractors', icon: 'building' }, { id: 'workers', label: 'Workers', icon: 'users' }, { id: 'sites', label: 'Sites', icon: 'pin' }, { id: 'reports', label: 'Reports & Ledgers', icon: 'report' }].map((item) => (
-                        <button key={item.id} onClick={() => setActivePage(item.id)} type="button" className="flex items-center gap-2.5 rounded-xl border border-slate-100 px-3 py-3 text-left text-xs font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50">
+                        <button key={item.id} onClick={() => setActivePage(item.id)} type="button" className="flex items-center gap-2.5 rounded-xl border border-slate-100 px-3 py-3 text-left text-xs font-medium text-slate-600 transition hover:border-blue-200 hover:bg-blue-50">
                           <span className="grid size-8 place-items-center rounded-lg bg-slate-50 text-blue-700"><Icon name={item.icon} className="size-4" /></span>
                           {item.label}
                         </button>
@@ -742,20 +741,19 @@ export default function AdminDashboardPage({ session, onSignOut }) {
               <PlansSection token={token} onPlansChanged={() => setRefreshKey((v) => v + 1)} />
             ) : (
               <div className="space-y-6">
-                <header className="relative isolate overflow-hidden rounded-[26px] border border-slate-200/80 bg-white px-6 py-6 shadow-sm sm:px-8 sm:py-7">
-                  <div className="pointer-events-none absolute -right-14 -top-20 size-64 rounded-full bg-blue-100/60 blur-3xl" />
-                  <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+                <header className="relative isolate overflow-hidden rounded-2xl border border-slate-200/60 bg-white px-6 py-5 shadow-sm sm:px-7">
+                  <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
-                      <span className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-3 py-1.5 text-[10px] font-bold tracking-[0.14em] text-blue-700">
-                        <span className="size-1.5 rounded-full bg-blue-600" />APP MODULE
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-100 bg-blue-50 px-2.5 py-1 text-[10px] font-medium tracking-widest text-blue-600">
+                        <span className="size-1.5 rounded-full bg-blue-500" />APP MODULE
                       </span>
-                      <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">{activeSection.title}</h1>
-                      <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500 sm:text-base">{activeSection.subtitle}</p>
+                      <h1 className="mt-2.5 text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">{activeSection.title}</h1>
+                      <p className="mt-1 max-w-2xl text-sm text-slate-500">{activeSection.subtitle}</p>
                     </div>
                     {activeSection.columns.length > 0 && (
-                      <div className="flex shrink-0 items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50/90 px-4 py-3">
-                        <span className="grid size-10 place-items-center rounded-xl bg-blue-100 text-lg font-bold text-blue-700">{recordTotal.toLocaleString('en-IN')}</span>
-                        <span className="text-xs font-semibold text-slate-500">Total<br />records</span>
+                      <div className="flex shrink-0 items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                        <span className="text-xl font-semibold text-blue-600">{recordTotal.toLocaleString('en-IN')}</span>
+                        <span className="text-xs text-slate-500">Total records</span>
                       </div>
                     )}
                   </div>
