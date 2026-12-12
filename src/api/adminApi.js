@@ -30,10 +30,28 @@ export function getRecords(
   return apiRequest(`${endpoint}?${query.toString()}`, { token, signal });
 }
 
-export function getContractorHistory(tenantId, token, { from = '', to = '', signal } = {}) {
+export function getContractorHistory(
+  tenantId,
+  token,
+  {
+    from = '',
+    to = '',
+    q = '',
+    attendancePage = 1,
+    advancePage = 1,
+    limit = 25,
+    refresh = false,
+    signal,
+  } = {},
+) {
   const query = new URLSearchParams();
   if (from) query.set('from', from);
   if (to) query.set('to', to);
+  if (q.trim()) query.set('q', q.trim());
+  query.set('attendancePage', String(attendancePage));
+  query.set('advancePage', String(advancePage));
+  query.set('limit', String(limit));
+  if (refresh) query.set('refresh', '1');
   const qs = query.toString();
   return apiRequest(`/admin/contractors/${encodeURIComponent(tenantId)}/history${qs ? `?${qs}` : ''}`, { token, signal });
 }

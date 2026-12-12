@@ -36,6 +36,8 @@ export default function ContractorHistoryModal({
   const [modalSearch, setModalSearch] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  const [attendancePage, setAttendancePage] = useState(1);
+  const [advancePage, setAdvancePage] = useState(1);
   const [refreshTick, setRefreshTick] = useState(0);
   const [planDraft, setPlanDraft] = useState('FREE');
   const [billingDraft, setBillingDraft] = useState('MONTHLY');
@@ -58,9 +60,24 @@ export default function ContractorHistoryModal({
       if (!active) return;
       setLoading(true);
       setError('');
-      getContractorHistory(tenantId, token, { from, to, signal: controller.signal })
+      getContractorHistory(tenantId, token, {
+        from,
+        to,
+        q: modalSearch,
+        attendancePage,
+        advancePage,
+        limit: 25,
+        refresh: refreshTick > 0,
+        signal: controller.signal,
+      })
         .then((res) => {
           if (!active) return;
+          if (res.attendancePagination?.page > res.attendancePagination?.pages) {
+            setAttendancePage(res.attendancePagination.pages);
+          }
+          if (res.advancePagination?.page > res.advancePagination?.pages) {
+            setAdvancePage(res.advancePagination.pages);
+          }
           setData(res);
           setPlanDraft(String(res.contractor?.subscriptionPlan || 'FREE').toUpperCase());
           setBillingDraft(String(res.contractor?.subscriptionBilling || 'MONTHLY').toUpperCase());
@@ -76,7 +93,7 @@ export default function ContractorHistoryModal({
       active = false;
       controller.abort();
     };
-  }, [tenantId, token, from, to, refreshTick]);
+  }, [tenantId, token, from, to, modalSearch, attendancePage, advancePage, refreshTick]);
 
   const reload = () => {
     setRefreshTick((v) => v + 1);
@@ -178,12 +195,8 @@ export default function ContractorHistoryModal({
   const filteredSites = (data?.sites || []).filter((s) =>
     !q || String(s.name || '').toLowerCase().includes(q) || String(s.location || '').toLowerCase().includes(q),
   );
-  const filteredAttendances = (data?.attendances || []).filter((a) =>
-    !q || String(a.workerName || '').toLowerCase().includes(q) || String(a.siteName || '').toLowerCase().includes(q) || String(a.date || '').includes(q),
-  );
-  const filteredAdvances = (data?.advances || []).filter((a) =>
-    !q || String(a.workerName || '').toLowerCase().includes(q) || String(a.siteName || '').toLowerCase().includes(q) || String(a.date || '').includes(q),
-  );
+  const filteredAttendances = data?.attendances || [];
+  const filteredAdvances = data?.advances || [];
 
   return (
     <div
@@ -317,7 +330,11 @@ export default function ContractorHistoryModal({
                     type="date"
                     aria-label="From date"
                     value={from}
-                    onChange={(e) => setFrom(e.target.value)}
+                    onChange={(e) => {
+                      setFrom(e.target.value);
+                      setAttendancePage(1);
+                      setAdvancePage(1);
+                    }}
                     className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs outline-none focus:border-blue-400 focus:bg-white"
                   />
                   <span className="text-xs text-slate-400">to</span>
@@ -325,7 +342,11 @@ export default function ContractorHistoryModal({
                     type="date"
                     aria-label="To date"
                     value={to}
-                    onChange={(e) => setTo(e.target.value)}
+                    onChange={(e) => {
+                      setTo(e.target.value);
+                      setAttendancePage(1);
+                      setAdvancePage(1);
+                    }}
                     className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs outline-none focus:border-blue-400 focus:bg-white"
                   />
                   {(from || to) && (
@@ -334,6 +355,8 @@ export default function ContractorHistoryModal({
                       onClick={() => {
                         setFrom('');
                         setTo('');
+                        setAttendancePage(1);
+                        setAdvancePage(1);
                       }}
                       className="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
                     >
@@ -349,8 +372,8 @@ export default function ContractorHistoryModal({
                   {[
                     { id: 'workers', label: 'Workers & Ledger', count: filteredWorkers.length },
                     { id: 'sites', label: 'Sites', count: filteredSites.length },
-                    { id: 'attendance', label: 'Attendance', count: filteredAttendances.length },
-                    { id: 'advances', label: 'Advances', count: filteredAdvances.length },
+                    { id: 'attendance', label: 'Attendance', count: data?.attendancePagination?.total ?? filteredAttendances.length },
+                    { id: 'advances', label: 'Advances', count: data?.advancePagination?.total ?? filteredAdvances.length },
                   ].map((item) => (
                     <button
                       key={item.id}
@@ -376,7 +399,11 @@ export default function ContractorHistoryModal({
                 <input
                   type="text"
                   value={modalSearch}
-                  onChange={(e) => setModalSearch(e.target.value)}
+                  onChange={(e) => {
+                    setModalSearch(e.target.value);
+                    setAttendancePage(1);
+                    setAdvancePage(1);
+                  }}
                   placeholder="Search inside ledger..."
                   className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-400 sm:w-56"
                 />
@@ -590,6 +617,35 @@ export default function ContractorHistoryModal({
                   )}
                 </div>
               </div>
+              {(tab === 'attendance' || tab === 'advances') && (() => {
+                const pagination = tab === 'attendance'
+                  ? data.attendancePagination
+                  : data.advancePagination;
+                const setCurrentPage = tab === 'attendance'
+                  ? setAttendancePage
+                  : setAdvancePage;
+                return (
+                  <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3">
+                    <span className="text-[11px] text-slate-500">
+                      Page {pagination?.page || 1} of {pagination?.pages || 1} · {pagination?.total || 0} records
+                    </span>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        disabled={!pagination || pagination.page <= 1}
+                        onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+                        className="rounded-lg border border-slate-200 px-3 py-1.5 text-[11px] font-medium text-slate-600 disabled:opacity-40"
+                      >Previous</button>
+                      <button
+                        type="button"
+                        disabled={!pagination || pagination.page >= pagination.pages}
+                        onClick={() => setCurrentPage((page) => page + 1)}
+                        className="rounded-lg border border-slate-200 px-3 py-1.5 text-[11px] font-medium text-slate-600 disabled:opacity-40"
+                      >Next</button>
+                    </div>
+                  </div>
+                );
+              })()}
             </>
           ) : null}
         </div>

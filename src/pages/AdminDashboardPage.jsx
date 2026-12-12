@@ -11,6 +11,7 @@ import {
   updateContractorPlan,
 } from '../api/adminApi.js'
 import ContractorHistoryModal from '../components/ContractorHistoryModal.jsx'
+import AdminProfileSection from '../components/AdminProfileSection.jsx'
 import PlansSection from '../components/PlansSection.jsx'
 import ReportsSection from '../components/ReportsSection.jsx'
 import SettingsSection from '../components/SettingsSection.jsx'
@@ -19,7 +20,7 @@ const navGroups = [
   { label: 'WORKSPACE', items: [{ id: 'dashboard', label: 'Dashboard', icon: 'grid' }] },
   { label: 'ACCOUNTS & WORKFORCE', items: [{ id: 'contractors', label: 'Contractors', icon: 'building' }, { id: 'workers', label: 'Workers', icon: 'users' }, { id: 'sites', label: 'Construction sites', icon: 'pin' }] },
   { label: 'RECORDS & INSIGHTS', items: [{ id: 'attendance', label: 'Attendance history', icon: 'calendar' }, { id: 'advances', label: 'Advances & wages', icon: 'wallet' }, { id: 'reports', label: 'Reports & muster cards', icon: 'report' }] },
-  { label: 'PLATFORM', items: [{ id: 'plans', label: 'Plans & subscriptions', icon: 'plan' }, { id: 'settings', label: 'App settings', icon: 'settings' }] },
+  { label: 'PLATFORM', items: [{ id: 'profile', label: 'Admin profile', icon: 'profile' }, { id: 'plans', label: 'Plans & subscriptions', icon: 'plan' }, { id: 'settings', label: 'App settings', icon: 'settings' }] },
 ]
 
 const DEFAULT_PLANS = [
@@ -54,7 +55,7 @@ const sections = {
       ['name', 'WORKER'],
       ['phone', 'PHONE'],
       ['dailyWage', 'DAILY WAGE'],
-      ['defaultSiteId', 'SITE ID'],
+      ['defaultSiteDisplay', 'DEFAULT SITE'],
       ['hasLoginAccess', 'LOGIN'],
       ['workerStatus', 'STATUS'],
       ['tenantLink', 'WORKSPACE'],
@@ -66,10 +67,13 @@ const sections = {
     subtitle: 'Sites registered in the workforce app and their assigned teams.',
     icon: 'pin',
     columns: [
+      ['id', 'SITE ID'],
       ['name', 'SITE'],
       ['location', 'LOCATION'],
       ['contractorBusiness', 'BUSINESS'],
       ['contractorName', 'CONTRACTOR'],
+      ['workersCount', 'WORKERS'],
+      ['attendanceWorkersCount', 'WORKERS WITH HAJRI'],
       ['tenantLink', 'WORKSPACE'],
       ['rowAction', 'ACTION'],
     ],
@@ -82,7 +86,8 @@ const sections = {
       ['date', 'DATE'],
       ['workerName', 'WORKER'],
       ['contractorBusiness', 'BUSINESS'],
-      ['siteId', 'SITE ID'],
+      ['contractorName', 'CONTRACTOR'],
+      ['siteDisplay', 'SITE'],
       ['status', 'STATUS'],
       ['units', 'UNITS'],
       ['tenantLink', 'WORKSPACE'],
@@ -115,6 +120,12 @@ const sections = {
     icon: 'settings',
     columns: [],
   },
+  profile: {
+    title: 'Admin profile',
+    subtitle: 'Manage your administrator details and account password.',
+    icon: 'profile',
+    columns: [],
+  },
 }
 
 function Icon({ name, className = 'size-5' }) {
@@ -122,6 +133,7 @@ function Icon({ name, className = 'size-5' }) {
     grid: <><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></>,
     building: <><path d="M4 21V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16M2 21h20" /><path d="M9 7h2m2 0h2M9 11h2m2 0h2M10 21v-5h4v5" /></>,
     users: <><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="10" cy="7" r="4" /><path d="M20 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8" /></>,
+    profile: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
     pin: <><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></>,
     calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18M8 14h2m4 0h2m-8 4h2" /></>,
     wallet: <><rect x="3" y="5" width="18" height="15" rx="2" /><path d="M3 8h18M16 14h2M6 5V3h12v2" /></>,
@@ -189,12 +201,21 @@ function displayValue(field, row) {
   if (field === 'dailyWage' || field === 'amount') return formatInr(row[field])
   if (field === 'hasLoginAccess') return row.hasLoginAccess ? 'Enabled' : 'Off'
   if (field === 'sitesCount') return row.stats?.sitesCount ?? 0
-  if (field === 'workersCount') return `${row.stats?.activeWorkersCount ?? 0} / ${row.stats?.totalWorkersCount ?? 0}`
+  if (field === 'workersCount') return row.stats
+    ? `${row.stats.activeWorkersCount ?? 0} / ${row.stats.totalWorkersCount ?? 0}`
+    : (row.workersCount ?? '—')
+  if (field === 'attendanceWorkersCount') return row[field] ?? '—'
+  if (field === 'defaultSiteDisplay') return row.defaultSiteName ? `${row.defaultSiteName} (#${row.defaultSiteId})` : (row.defaultSiteId == null ? 'Unassigned' : `Site #${row.defaultSiteId}`)
+  if (field === 'siteDisplay') return row.siteName ? `${row.siteName} (#${row.siteId})` : `Site #${row.siteId}`
   if (field === 'totalWages') return formatInr(row.stats?.totalWages)
   if (field === 'totalAdvances') return formatInr(row.stats?.totalAdvances)
   if (field === 'netPayable') return formatInr(row.stats?.netPayable)
   const value = row[field]
   return value === undefined || value === null || value === '' ? '-' : String(value)
+}
+
+function recordActionKey(page, row) {
+  return `${page}-${row.recordKey || [row.tenantId || '', row.id ?? '', row.workerId ?? '', row.siteId ?? '', row.date || ''].join(':')}`
 }
 
 const VALID_PAGES = [...navGroups.flatMap((group) => group.items.map((item) => item.id)), 'reports', 'settings']
@@ -231,7 +252,7 @@ function RecordsTable({ activePage, section, records, loading, error, page, page
   async function handleRowAction(row) {
     const tid = String(row.tenantId || '')
     if (!tid) return
-    const actionKey = `${activePage}-${row.id || row.workerId}-${row.date || ''}`
+    const actionKey = recordActionKey(activePage, row)
     setSaving(actionKey)
     setNotice('')
     try {
@@ -275,9 +296,9 @@ function RecordsTable({ activePage, section, records, loading, error, page, page
           <tbody className="divide-y divide-slate-100">
             {records.map((row, index) => {
               const isDeleted = row.isDeleted === true || row.isDeleted === 1 || row.isDeleted === '1'
-              const actionKey = `${activePage}-${row.id || row.workerId}-${row.date || ''}`
+              const actionKey = recordActionKey(activePage, row)
               return (
-                <tr key={`${row.tenantId || row.id || row.date || 'row'}-${row.id || index}`} className="align-middle hover:bg-slate-50/70">
+                <tr key={row.recordKey || [activePage, row.tenantId || '', row.id ?? '', row.workerId ?? '', row.siteId ?? '', row.date || '', index].join(':')} className="align-middle hover:bg-slate-50/70">
                   {fields.map(([field, label]) => (
                     <td key={label} className="px-4 py-3.5 text-xs text-slate-600">
                       {field === 'planControl' ? (
@@ -390,7 +411,7 @@ function RecordsTable({ activePage, section, records, loading, error, page, page
   )
 }
 
-export default function AdminDashboardPage({ session, onSignOut }) {
+export default function AdminDashboardPage({ session, onSignOut, onSessionUpdate }) {
   const { section = 'dashboard' } = useParams()
   const navigate = useNavigate()
   const activePage = VALID_PAGES.includes(section) ? section : 'dashboard'
@@ -625,10 +646,10 @@ export default function AdminDashboardPage({ session, onSignOut }) {
                       </button>
                     </div>
                     <div className="overflow-x-auto">
-                      <table className="w-full min-w-[560px] text-left">
+                      <table className="w-full min-w-[660px] text-left">
                         <thead>
                           <tr className="bg-slate-50/70">
-                            {['WORKER', 'WORKSPACE', 'DATE', 'STATUS'].map((heading) => (
+                            {['WORKER', 'SITE', 'WORKSPACE', 'DATE', 'STATUS'].map((heading) => (
                               <th key={heading} className="px-5 py-2.5 text-[9px] font-medium tracking-widest text-slate-400">{heading}</th>
                             ))}
                           </tr>
@@ -637,6 +658,7 @@ export default function AdminDashboardPage({ session, onSignOut }) {
                           {overview?.recentAttendance?.map((row, index) => (
                             <tr key={`${row.tenantId}-${row.id || index}`} className="hover:bg-slate-50/60">
                               <td className="px-5 py-3 text-xs font-medium text-slate-700">{row.workerName || `Worker #${row.workerId}`}</td>
+                              <td className="px-5 py-3 text-xs text-slate-600">{row.siteName || `Site #${row.siteId}`}</td>
                               <td className="max-w-40 truncate px-5 py-3 text-xs sm:px-6">
                                 <button type="button" onClick={() => setSelectedTenantId(row.tenantId)} className="text-blue-700 underline hover:text-blue-900">
                                   {row.contractorBusiness || row.contractorName || row.tenantId}
@@ -647,7 +669,7 @@ export default function AdminDashboardPage({ session, onSignOut }) {
                             </tr>
                           ))}
                           {!overview?.recentAttendance?.length && (
-                            <tr><td colSpan="4" className="px-6 py-12 text-center text-xs text-slate-400">{loading ? 'Loading attendance...' : 'No attendance records found.'}</td></tr>
+                            <tr><td colSpan="5" className="px-6 py-12 text-center text-xs text-slate-400">{loading ? 'Loading attendance...' : 'No attendance records found.'}</td></tr>
                           )}
                         </tbody>
                       </table>
@@ -855,6 +877,8 @@ export default function AdminDashboardPage({ session, onSignOut }) {
                       planOptions={planOptions}
                     />
                   </>
+                ) : activePage === 'profile' ? (
+                  <AdminProfileSection session={session} onSessionUpdate={onSessionUpdate} />
                 ) : activePage === 'reports' ? (
                   <ReportsSection token={token} onOpenContractor={setSelectedTenantId} />
                 ) : (

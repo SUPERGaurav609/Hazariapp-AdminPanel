@@ -23,6 +23,18 @@ export function AdminAuthProvider({ children }) {
     setSession(null);
   }, []);
 
+  const updateAdminSession = useCallback((admin, token) => {
+    const currentSession = readAdminSession();
+    if (!currentSession) return;
+    const updatedSession = {
+      ...currentSession,
+      admin: admin || currentSession.admin,
+      token: token || currentSession.token,
+    };
+    saveAdminSession(updatedSession);
+    setSession(updatedSession);
+  }, []);
+
   useEffect(() => {
     if (!session?.token) return undefined;
     const rawDelay = Math.max(0, getTokenExpiry(session.token) - Date.now());
@@ -36,7 +48,7 @@ export function AdminAuthProvider({ children }) {
     return () => window.removeEventListener('admin:unauthorized', logout);
   }, [logout]);
 
-  const value = useMemo(() => ({ session, login, logout }), [session, login, logout]);
+  const value = useMemo(() => ({ session, login, logout, updateAdminSession }), [session, login, logout, updateAdminSession]);
   return <AdminAuthContext.Provider value={value}>{children}</AdminAuthContext.Provider>;
 }
 
