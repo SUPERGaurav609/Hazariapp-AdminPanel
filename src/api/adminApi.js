@@ -8,21 +8,33 @@ const endpoints = {
   advances: '/admin/advances',
 };
 
-export function getDashboard(token, signal, { refresh = false } = {}) {
+export function getDashboard(token, signal, { refresh = false, tenantId = '', siteId = '', siteTenantId = '' } = {}) {
+  const query = new URLSearchParams();
+  if (refresh) query.set('refresh', '1');
+  if (tenantId) query.set('tenantId', tenantId);
+  if (siteId) query.set('siteId', siteId);
+  if (siteTenantId) query.set('siteTenantId', siteTenantId);
+  const qs = query.toString();
+  return apiRequest(`/admin/dashboard${qs ? `?${qs}` : ''}`, { token, signal });
+}
+
+export function getAdminFilters(token, signal, { refresh = false } = {}) {
   const qs = refresh ? '?refresh=1' : '';
-  return apiRequest(`/admin/dashboard${qs}`, { token, signal });
+  return apiRequest(`/admin/filters${qs}`, { token, signal });
 }
 
 export function getRecords(
   section,
   token,
-  { page = 1, limit = 25, q = '', tenantId = '', from = '', to = '', includeDeleted = false, refresh = false, signal } = {},
+  { page = 1, limit = 25, q = '', tenantId = '', siteId = '', siteTenantId = '', from = '', to = '', includeDeleted = false, refresh = false, signal } = {},
 ) {
   const endpoint = endpoints[section];
   if (!endpoint) return Promise.resolve({ items: [], total: 0, page, limit, pages: 0 });
   const query = new URLSearchParams({ page: String(page), limit: String(limit) });
   if (q.trim()) query.set('q', q.trim());
   if (tenantId.trim()) query.set('tenantId', tenantId.trim());
+  if (siteId) query.set('siteId', siteId);
+  if (siteTenantId) query.set('siteTenantId', siteTenantId);
   if (from) query.set('from', from);
   if (to) query.set('to', to);
   if (section === 'workers' && includeDeleted) query.set('includeDeleted', 'true');
@@ -92,9 +104,11 @@ export function deleteAdvanceRecord(tenantId, advanceId, token) {
   });
 }
 
-export function getReports(token, { tenantId = '', from = '', to = '', q = '', refresh = false, signal } = {}) {
+export function getReports(token, { tenantId = '', siteId = '', siteTenantId = '', from = '', to = '', q = '', refresh = false, signal } = {}) {
   const query = new URLSearchParams();
   if (tenantId.trim()) query.set('tenantId', tenantId.trim());
+  if (siteId) query.set('siteId', siteId);
+  if (siteTenantId) query.set('siteTenantId', siteTenantId);
   if (from) query.set('from', from);
   if (to) query.set('to', to);
   if (q.trim()) query.set('q', q.trim());

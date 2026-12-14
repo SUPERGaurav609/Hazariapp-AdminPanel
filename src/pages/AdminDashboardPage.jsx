@@ -4,12 +4,14 @@ import {
   deleteAdvanceRecord,
   deleteAttendanceRecord,
   deleteSiteRecord,
+  getAdminFilters,
   getAdminPlans,
   getDashboard,
   getRecords,
   toggleWorkerDelete,
   updateContractorPlan,
 } from '../api/adminApi.js'
+import AdminDataFilters from '../components/AdminDataFilters.jsx'
 import ContractorHistoryModal from '../components/ContractorHistoryModal.jsx'
 import AdminProfileSection from '../components/AdminProfileSection.jsx'
 import PlansSection from '../components/PlansSection.jsx'
@@ -49,10 +51,12 @@ const sections = {
   },
   workers: {
     title: 'Workers',
-    subtitle: 'Worker profiles, daily wages, site assignment, status and login access.',
+    subtitle: 'Worker profiles, contractor, daily wages, site assignment, status and login access.',
     icon: 'users',
     columns: [
       ['name', 'WORKER'],
+      ['contractorBusiness', 'BUSINESS'],
+      ['contractorName', 'CONTRACTOR'],
       ['phone', 'PHONE'],
       ['dailyWage', 'DAILY WAGE'],
       ['defaultSiteDisplay', 'DEFAULT SITE'],
@@ -416,6 +420,9 @@ export default function AdminDashboardPage({ session, onSignOut, onSessionUpdate
   const navigate = useNavigate()
   const activePage = VALID_PAGES.includes(section) ? section : 'dashboard'
   const [overview, setOverview] = useState(null)
+  const [filterOptions, setFilterOptions] = useState({ contractors: [], sites: [] })
+  const [filterOptionsLoading, setFilterOptionsLoading] = useState(true)
+  const [filterOptionsError, setFilterOptionsError] = useState('')
   const [planOptions, setPlanOptions] = useState(DEFAULT_PLANS)
   const [records, setRecords] = useState([])
   const [recordTotal, setRecordTotal] = useState(0)
@@ -423,6 +430,7 @@ export default function AdminDashboardPage({ session, onSignOut, onSessionUpdate
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [tenantFilter, setTenantFilter] = useState('')
+  const [siteFilter, setSiteFilter] = useState('')
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
   const [includeDeleted, setIncludeDeleted] = useState(false)
@@ -434,7 +442,6 @@ export default function AdminDashboardPage({ session, onSignOut, onSessionUpdate
     setPage(1)
     setSearch('')
     setDebouncedSearch('')
-    setTenantFilter('')
     setFromDate('')
     setToDate('')
     setIncludeDeleted(false)
@@ -444,11 +451,49 @@ export default function AdminDashboardPage({ session, onSignOut, onSessionUpdate
   const token = session.token
   const activeSection = sections[activePage]
   const menuItems = useMemo(() => navGroups.flatMap((group) => group.items), [])
+  const selectedSite = filterOptions.sites.find((site) => (
+    JSON.stringify([String(site.tenantId), String(site.id)]) === siteFilter
+  ))
+  const selectedSiteId = selectedSite ? String(selectedSite.id) : ''
+  const selectedSiteTenantId = selectedSite ? String(selectedSite.tenantId) : ''
   const today = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())
+  const handleTenantFilterChange = (nextTenantId) => {
+    setTenantFilter(nextTenantId)
+    setPage(1)
+    if (selectedSite && nextTenantId && String(selectedSite.tenantId) !== nextTenantId) {
+      setSiteFilter('')
+    }
+  }
+  const handleSiteFilterChange = (nextSiteFilter) => {
+    setSiteFilter(nextSiteFilter)
+    setPage(1)
+  }
 
   useEffect(() => {
     if (!VALID_PAGES.includes(section)) navigate('/admin/dashboard', { replace: true })
   }, [section, navigate])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    let active = true
+    getAdminFilters(token, controller.signal, { refresh: refreshKey > 0 })
+      .then((result) => {
+        if (active) {
+          setFilterOptions({ contractors: result.contractors || [], sites: result.sites || [] })
+          setFilterOptionsError('')
+        }
+      })
+      .catch((loadError) => {
+        if (active && loadError.name !== 'AbortError') setFilterOptionsError(loadError.message)
+      })
+      .finally(() => {
+        if (active && !controller.signal.aborted) setFilterOptionsLoading(false)
+      })
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [token, refreshKey])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -470,7 +515,12 @@ export default function AdminDashboardPage({ session, onSignOut, onSessionUpdate
       if (!active) return
       setLoading(true)
       setError('')
-      getDashboard(token, controller.signal, { refresh: refreshKey > 0 })
+      getDashboard(token, controller.signal, {
+        refresh: refreshKey > 0,
+        tenantId: tenantFilter,
+        siteId: selectedSiteId,
+        siteTenantId: selectedSiteTenantId,
+      })
         .then((res) => { if (active) setOverview(res) })
         .catch((loadError) => { if (active && loadError.name !== 'AbortError') setError(loadError.message) })
         .finally(() => { if (active && !controller.signal.aborted) setLoading(false) })
@@ -479,7 +529,7 @@ export default function AdminDashboardPage({ session, onSignOut, onSessionUpdate
       active = false
       controller.abort()
     }
-  }, [activePage, token, refreshKey])
+  }, [activePage, token, refreshKey, tenantFilter, selectedSiteId, selectedSiteTenantId])
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -502,6 +552,8 @@ export default function AdminDashboardPage({ session, onSignOut, onSessionUpdate
         limit: 25,
         q: debouncedSearch,
         tenantId: tenantFilter,
+        siteId: selectedSiteId,
+        siteTenantId: selectedSiteTenantId,
         from: fromDate,
         to: toDate,
         includeDeleted,
@@ -520,7 +572,7 @@ export default function AdminDashboardPage({ session, onSignOut, onSessionUpdate
       active = false
       controller.abort()
     }
-  }, [activePage, activeSection, page, debouncedSearch, tenantFilter, fromDate, toDate, includeDeleted, token, refreshKey])
+  }, [activePage, activeSection, page, debouncedSearch, tenantFilter, selectedSiteId, selectedSiteTenantId, fromDate, toDate, includeDeleted, token, refreshKey])
 
   const adminName = user?.displayName || user?.email || 'System Admin'
   const pages = Math.max(1, Math.ceil(recordTotal / 25))
@@ -605,34 +657,25 @@ export default function AdminDashboardPage({ session, onSignOut, onSessionUpdate
 
                 {error && <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs text-red-700"><span>{error}</span><button type="button" onClick={() => setRefreshKey((value) => value + 1)} className="font-bold underline">Retry</button></div>}
 
+                <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+                  <AdminDataFilters
+                    contractors={filterOptions.contractors}
+                    sites={filterOptions.sites}
+                    tenantId={tenantFilter}
+                    siteFilter={siteFilter}
+                    optionsLoading={filterOptionsLoading}
+                    optionsError={filterOptionsError}
+                    onTenantChange={handleTenantFilterChange}
+                    onSiteChange={handleSiteFilterChange}
+                  />
+                </div>
+
                 <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                   <StatCard label="Contractors" value={overview ? overview.counts.contractors.toLocaleString('en-IN') : '-'} note="Business accounts" icon="building" tint="blue" />
                   <StatCard label="Active workers" value={overview ? overview.counts.workers.toLocaleString('en-IN') : '-'} note={overview ? `${overview.counts.historicalWorkers} historical workers` : 'Active workforce'} icon="users" tint="orange" />
                   <StatCard label="Construction sites" value={overview ? overview.counts.sites.toLocaleString('en-IN') : '-'} note="Registered work locations" icon="pin" tint="green" />
                   <StatCard label="Attendance today" value={overview ? overview.counts.attendanceToday.toLocaleString('en-IN') : '-'} note={overview?.today || 'Daily hajri records'} icon="calendar" tint="violet" />
                 </section>
-
-                {overview?.financials && (
-                  <section className="grid gap-3 sm:grid-cols-3">
-                    <div className="rounded-2xl border border-slate-200/60 bg-white p-5 shadow-sm">
-                      <p className="text-xs font-medium text-slate-500">Total Wages Earned</p>
-                      <p className="mt-2 text-2xl font-semibold text-emerald-600">{formatInr(overview.financials.totalWages)}</p>
-                      <p className="mt-1 text-[11px] text-slate-400">Across {overview.financials.totalHajri} total hajri units</p>
-                    </div>
-                    <div className="rounded-2xl border border-slate-200/60 bg-white p-5 shadow-sm">
-                      <p className="text-xs font-medium text-slate-500">Total Advances Paid</p>
-                      <p className="mt-2 text-2xl font-semibold text-orange-500">{formatInr(overview.financials.totalAdvances)}</p>
-                      <p className="mt-1 text-[11px] text-slate-400">Today: {formatInr(overview.counts.advancesTodayAmount)}</p>
-                    </div>
-                    <div className="rounded-2xl border border-slate-200/60 bg-white p-5 shadow-sm">
-                      <p className="text-xs font-medium text-slate-500">Net Payable Balance</p>
-                      <p className={`mt-2 text-2xl font-semibold ${overview.financials.netPayable >= 0 ? 'text-blue-600' : 'text-red-500'}`}>
-                        {formatInr(overview.financials.netPayable)}
-                      </p>
-                      <p className="mt-1 text-[11px] text-slate-400">Wages minus advances across platform</p>
-                    </div>
-                  </section>
-                )}
 
                 <section className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(290px,0.85fr)]">
                   <article className="overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-sm">
@@ -795,12 +838,15 @@ export default function AdminDashboardPage({ session, onSignOut, onSessionUpdate
                           />
                         </label>
                         {activePage !== 'contractors' && (
-                          <input
-                            type="text"
-                            value={tenantFilter}
-                            onChange={(e) => { setTenantFilter(e.target.value); setPage(1) }}
-                            placeholder="Filter by tenantId..."
-                            className="min-h-10 rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-xs text-slate-800 outline-none focus:border-blue-400 focus:bg-white"
+                          <AdminDataFilters
+                            contractors={filterOptions.contractors}
+                            sites={filterOptions.sites}
+                            tenantId={tenantFilter}
+                            siteFilter={siteFilter}
+                            optionsLoading={filterOptionsLoading}
+                            optionsError={filterOptionsError}
+                            onTenantChange={handleTenantFilterChange}
+                            onSiteChange={handleSiteFilterChange}
                           />
                         )}
                         {(activePage === 'attendance' || activePage === 'advances') && (
@@ -835,13 +881,14 @@ export default function AdminDashboardPage({ session, onSignOut, onSessionUpdate
                             Include deleted
                           </label>
                         )}
-                        {(search || tenantFilter || fromDate || toDate || includeDeleted) && (
+                        {(search || tenantFilter || siteFilter || fromDate || toDate || includeDeleted) && (
                           <button
                             type="button"
                             onClick={() => {
                               setSearch('')
                               setDebouncedSearch('')
                               setTenantFilter('')
+                              setSiteFilter('')
                               setFromDate('')
                               setToDate('')
                               setIncludeDeleted(false)
@@ -880,7 +927,19 @@ export default function AdminDashboardPage({ session, onSignOut, onSessionUpdate
                 ) : activePage === 'profile' ? (
                   <AdminProfileSection session={session} onSessionUpdate={onSessionUpdate} />
                 ) : activePage === 'reports' ? (
-                  <ReportsSection token={token} onOpenContractor={setSelectedTenantId} />
+                  <ReportsSection
+                    token={token}
+                    onOpenContractor={setSelectedTenantId}
+                    filterOptions={filterOptions}
+                    filterOptionsLoading={filterOptionsLoading}
+                    filterOptionsError={filterOptionsError}
+                    tenantId={tenantFilter}
+                    siteFilter={siteFilter}
+                    siteId={selectedSiteId}
+                    siteTenantId={selectedSiteTenantId}
+                    onTenantChange={handleTenantFilterChange}
+                    onSiteChange={handleSiteFilterChange}
+                  />
                 ) : (
                   <SettingsSection token={token} onOpenContractor={setSelectedTenantId} />
                 )}

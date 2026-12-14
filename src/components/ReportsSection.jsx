@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getReports } from '../api/adminApi.js';
+import AdminDataFilters from './AdminDataFilters.jsx';
 
 function formatInr(value) {
   const num = Math.round(Number(value) || 0);
@@ -7,7 +8,19 @@ function formatInr(value) {
   return num < 0 ? `-₹${abs}` : `₹${abs}`;
 }
 
-export default function ReportsSection({ token, onOpenContractor }) {
+export default function ReportsSection({
+  token,
+  onOpenContractor,
+  filterOptions = { contractors: [], sites: [] },
+  filterOptionsLoading,
+  filterOptionsError,
+  tenantId,
+  siteFilter,
+  siteId,
+  siteTenantId,
+  onTenantChange,
+  onSiteChange,
+}) {
   const [data, setData] = useState({ items: [], totals: null });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -23,7 +36,16 @@ export default function ReportsSection({ token, onOpenContractor }) {
       if (!active) return;
       setLoading(true);
       setError('');
-      getReports(token, { q, from, to, refresh: refreshTick > 0, signal: controller.signal })
+      getReports(token, {
+        q,
+        from,
+        to,
+        tenantId,
+        siteId,
+        siteTenantId,
+        refresh: refreshTick > 0,
+        signal: controller.signal,
+      })
         .then((res) => {
           if (active) setData({ items: res.items || [], totals: res.totals || null });
         })
@@ -39,7 +61,7 @@ export default function ReportsSection({ token, onOpenContractor }) {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [token, q, from, to, refreshTick]);
+  }, [token, q, from, to, tenantId, siteId, siteTenantId, refreshTick]);
 
   function exportCsv() {
     const headers = [
@@ -121,6 +143,16 @@ export default function ReportsSection({ token, onOpenContractor }) {
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search contractor, business, phone..."
             className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs outline-none focus:border-blue-400 focus:bg-white sm:w-64"
+          />
+          <AdminDataFilters
+            contractors={filterOptions.contractors}
+            sites={filterOptions.sites}
+            tenantId={tenantId}
+            siteFilter={siteFilter}
+            optionsLoading={filterOptionsLoading}
+            optionsError={filterOptionsError}
+            onTenantChange={onTenantChange}
+            onSiteChange={onSiteChange}
           />
           <label className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
             From
