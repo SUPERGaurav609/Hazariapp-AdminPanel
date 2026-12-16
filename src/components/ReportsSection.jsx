@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { getReports } from '../api/adminApi.js';
+import { getRecords, getReports } from '../api/adminApi.js';
 import AdminDataFilters from './AdminDataFilters.jsx';
+import MusterCardModal from './MusterCardModal.jsx';
 
 function formatInr(value) {
   const num = Math.round(Number(value) || 0);
@@ -21,6 +22,7 @@ export default function ReportsSection({
   onTenantChange,
   onSiteChange,
 }) {
+  const [viewMode, setViewMode] = useState('ledgers'); // 'ledgers' | 'muster'
   const [data, setData] = useState({ items: [], totals: null });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -28,6 +30,41 @@ export default function ReportsSection({
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [refreshTick, setRefreshTick] = useState(0);
+
+  const [workers, setWorkers] = useState([]);
+  const [workersLoading, setWorkersLoading] = useState(false);
+  const [workerQuery, setWorkerQuery] = useState('');
+  const [musterTarget, setMusterTarget] = useState(null);
+
+  useEffect(() => {
+    if (viewMode !== 'muster') return undefined;
+    const controller = new AbortController();
+    let active = true;
+    const timer = window.setTimeout(() => {
+      if (!active) return;
+      setWorkersLoading(true);
+      getRecords('workers', token, {
+        q: workerQuery,
+        tenantId,
+        limit: 100,
+        signal: controller.signal,
+      })
+        .then((res) => {
+          if (active) setWorkers(res.items || []);
+        })
+        .catch((err) => {
+          if (active && err.name !== 'AbortError') setError(err.message);
+        })
+        .finally(() => {
+          if (active && !controller.signal.aborted) setWorkersLoading(false);
+        });
+    }, 200);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [viewMode, token, workerQuery, tenantId, refreshTick]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -106,7 +143,111 @@ export default function ReportsSection({
 
   return (
     <div className="space-y-5">
+      <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
+        <button
+          type="button"
+          onClick={() => setViewMode('ledgers')}
+          className={`rounded-lg px-4 py-2 text-xs font-semibold transition ${
+            viewMode === 'ledgers' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          Contractor Ledgers
+        </button>
+        <button
+          type="button"
+          onClick={() => setViewMode('muster')}
+          className={`rounded-lg px-4 py-2 text-xs font-semibold transition ${
+            viewMode === 'muster' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          Worker Muster Cards
+        </button>
+      </div>
+
       {error && <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs text-red-700">{error}</p>}
+
+      {viewMode === 'muster' ? (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                value={workerQuery}
+                onChange={(e) => setWorkerQuery(e.target.value)}
+                placeholder="Search worker name or phone (e.g., Bansi)..."
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs outline-none focus:border-blue-400 focus:bg-white sm:w-72"
+              />
+              <AdminDataFilters
+                contractors={filterOptions.contractors}
+                sites={filterOptions.sites}
+                tenantId={tenantId}
+                siteFilter={siteFilter}
+                optionsLoading={filterOptionsLoading}
+                optionsError={filterOptionsError}
+                onTenantChange={onTenantChange}
+                onSiteChange={onSiteChange}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setRefreshTick((v) => v + 1)}
+              className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Refresh
+            </button>
+          </div>
+
+          <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[700px] text-left">
+                <thead>
+                  <tr className="bg-slate-50/90 text-[10px] font-medium tracking-widest text-slate-400">
+                    <th className="px-5 py-3">WORKER</th>
+                    <th className="px-5 py-3">PHONE</th>
+                    <th className="px-5 py-3">DAILY WAGE</th>
+                    <th className="px-5 py-3">WORKSPACE</th>
+                    <th className="px-5 py-3">MUSTER CARD</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-xs">
+                  {workers.map((w) => (
+                    <tr key={`${w.tenantId}-${w.id}`} className="hover:bg-slate-50/70">
+                      <td className="px-5 py-3.5 font-semibold text-slate-800">{w.name}</td>
+                      <td className="px-5 py-3.5 text-slate-600">{w.phone || '—'}</td>
+                      <td className="px-5 py-3.5 font-semibold text-emerald-700">₹{Math.round(Number(w.dailyWage || 500))}/day</td>
+                      <td className="px-5 py-3.5 text-slate-500">{w.contractorBusiness || w.contractorName || w.tenantId}</td>
+                      <td className="px-5 py-3.5">
+                        <button
+                          type="button"
+                          onClick={() => setMusterTarget({ tenantId: w.tenantId, workerId: w.id })}
+                          className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100"
+                        >
+                          View Muster Card
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                  {!workersLoading && workers.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="px-6 py-12 text-center text-slate-400">
+                        No workers matched.
+                      </td>
+                    </tr>
+                  )}
+                  {workersLoading && (
+                    <tr>
+                      <td colSpan={5} className="px-6 py-12 text-center text-slate-400">
+                        Loading workers for Muster Cards...
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      ) : (
+        <>
 
       {totals && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -276,6 +417,17 @@ export default function ReportsSection({
           </table>
         </div>
       </section>
+        </>
+      )}
+
+      {musterTarget && (
+        <MusterCardModal
+          tenantId={musterTarget.tenantId}
+          workerId={musterTarget.workerId}
+          token={token}
+          onClose={() => setMusterTarget(null)}
+        />
+      )}
     </div>
   );
 }

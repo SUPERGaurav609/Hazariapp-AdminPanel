@@ -37,7 +37,6 @@ export default function PlansSection({ token, onPlansChanged }) {
       if (!active) return;
       setLoading(true);
       setError('');
-      getAdminPlans(token, controller.signal)
       getAdminPlans(token, controller.signal, { refresh: refreshTick > 0 })
         .then((res) => {
           if (active) setPlans(res.items || []);

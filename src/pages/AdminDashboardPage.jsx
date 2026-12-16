@@ -11,18 +11,46 @@ import {
   toggleWorkerDelete,
   updateContractorPlan,
 } from '../api/adminApi.js'
+import AdMobSection from '../components/AdMobSection.jsx'
 import AdminDataFilters from '../components/AdminDataFilters.jsx'
-import ContractorHistoryModal from '../components/ContractorHistoryModal.jsx'
 import AdminProfileSection from '../components/AdminProfileSection.jsx'
+import ContractorHistoryModal from '../components/ContractorHistoryModal.jsx'
+import MusterCardModal from '../components/MusterCardModal.jsx'
+import NotificationsSection from '../components/NotificationsSection.jsx'
 import PlansSection from '../components/PlansSection.jsx'
+import PlayStoreSection from '../components/PlayStoreSection.jsx'
 import ReportsSection from '../components/ReportsSection.jsx'
 import SettingsSection from '../components/SettingsSection.jsx'
+import SubscribersSection from '../components/SubscribersSection.jsx'
 
 const navGroups = [
   { label: 'WORKSPACE', items: [{ id: 'dashboard', label: 'Dashboard', icon: 'grid' }] },
-  { label: 'ACCOUNTS & WORKFORCE', items: [{ id: 'contractors', label: 'Contractors', icon: 'building' }, { id: 'workers', label: 'Workers', icon: 'users' }, { id: 'sites', label: 'Construction sites', icon: 'pin' }] },
-  { label: 'RECORDS & INSIGHTS', items: [{ id: 'attendance', label: 'Attendance history', icon: 'calendar' }, { id: 'advances', label: 'Advances & wages', icon: 'wallet' }, { id: 'reports', label: 'Reports & muster cards', icon: 'report' }] },
-  { label: 'PLATFORM', items: [{ id: 'profile', label: 'Admin profile', icon: 'profile' }, { id: 'plans', label: 'Plans & subscriptions', icon: 'plan' }, { id: 'settings', label: 'App settings', icon: 'settings' }] },
+  {
+    label: 'ACCOUNTS & WORKFORCE',
+    items: [
+      { id: 'contractors', label: 'Contractors', icon: 'building' },
+      { id: 'workers', label: 'Workers', icon: 'users' },
+      { id: 'notifications', label: 'Push Notification', icon: 'bell' },
+    ],
+  },
+  {
+    label: 'RECORDS & INSIGHTS',
+    items: [
+      { id: 'subscribers', label: 'Subscriber Count & Amount', icon: 'plan' },
+      { id: 'advances', label: 'Advances & wages', icon: 'wallet' },
+      { id: 'reports', label: 'Reports & muster cards', icon: 'report' },
+      { id: 'admob', label: 'AdMob Earned Amount', icon: 'chart' },
+    ],
+  },
+  {
+    label: 'PLATFORM',
+    items: [
+      { id: 'profile', label: 'Admin profile', icon: 'profile' },
+      { id: 'plans', label: 'Plans & subscriptions', icon: 'plan' },
+      { id: 'settings', label: 'App settings', icon: 'settings' },
+      { id: 'playstore', label: 'Play Store Data', icon: 'store' },
+    ],
+  },
 ]
 
 const DEFAULT_PLANS = [
@@ -124,6 +152,30 @@ const sections = {
     icon: 'settings',
     columns: [],
   },
+  notifications: {
+    title: 'Push Notification',
+    subtitle: 'Send live announcements and alerts directly to MeriHajri app users.',
+    icon: 'bell',
+    columns: [],
+  },
+  subscribers: {
+    title: 'Subscriber Count & Amount',
+    subtitle: 'Live paid & free subscriber breakdown and subscription revenue.',
+    icon: 'plan',
+    columns: [],
+  },
+  admob: {
+    title: 'AdMob Earned Amount',
+    subtitle: 'Track AdMob revenue, impressions, clicks, and Worker Portal ad earnings.',
+    icon: 'chart',
+    columns: [],
+  },
+  playstore: {
+    title: 'Play Store Data',
+    subtitle: 'Live Google Play Store rating, rating count, and app downloads.',
+    icon: 'store',
+    columns: [],
+  },
   profile: {
     title: 'Admin profile',
     subtitle: 'Manage your administrator details and account password.',
@@ -148,6 +200,9 @@ function Icon({ name, className = 'size-5' }) {
     signout: <><path d="M10 17l5-5-5-5m5 5H3" /><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" /></>,
     search: <><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></>,
     refresh: <><path d="M21 12a9 9 0 1 1-2.64-6.36" /><path d="M21 3v6h-6" /></>,
+    bell: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></>,
+    chart: <><path d="M3 3v18h18" /><path d="m19 9-5 5-4-4-3 3" /></>,
+    store: <><path d="m4 4 16 8-16 8V4Z" /></>,
   }
   return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>
 }
@@ -229,7 +284,7 @@ function computePlanExpiry(plan, billing) {
   return Date.now() + (billing === 'ANNUAL' ? 365 : 30) * 24 * 60 * 60 * 1000
 }
 
-function RecordsTable({ activePage, section, records, loading, error, page, pages, onPageChange, token, onRefresh, onOpenContractor, planOptions }) {
+function RecordsTable({ activePage, section, records, loading, error, page, pages, onPageChange, token, onRefresh, onOpenContractor, onOpenMusterCard, planOptions }) {
   const [drafts, setDrafts] = useState({})
   const [saving, setSaving] = useState('')
   const [notice, setNotice] = useState('')
@@ -354,18 +409,29 @@ function RecordsTable({ activePage, section, records, loading, error, page, page
                           {isDeleted ? 'Deleted' : 'Active'}
                         </span>
                       ) : field === 'rowAction' ? (
-                        <button
-                          type="button"
-                          disabled={saving === actionKey}
-                          onClick={() => handleRowAction(row)}
-                          className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold disabled:opacity-50 ${
-                            activePage === 'workers'
-                              ? 'border-slate-200 text-slate-700 hover:bg-slate-100'
-                              : 'border-red-200 text-red-600 hover:bg-red-50'
-                          }`}
-                        >
-                          {activePage === 'workers' ? (isDeleted ? 'Restore' : 'Remove') : 'Delete'}
-                        </button>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {activePage === 'workers' && (
+                            <button
+                              type="button"
+                              onClick={() => onOpenMusterCard?.(row.tenantId, row.id)}
+                              className="rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100"
+                            >
+                              Muster Card
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            disabled={saving === actionKey}
+                            onClick={() => handleRowAction(row)}
+                            className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold disabled:opacity-50 ${
+                              activePage === 'workers'
+                                ? 'border-slate-200 text-slate-700 hover:bg-slate-100'
+                                : 'border-red-200 text-red-600 hover:bg-red-50'
+                            }`}
+                          >
+                            {activePage === 'workers' ? (isDeleted ? 'Restore' : 'Remove') : 'Delete'}
+                          </button>
+                        </div>
                       ) : field === 'name' && activePage === 'contractors' ? (
                         <div>
                           <p className="font-medium text-slate-700">{row.businessName || row.name || '-'}</p>
@@ -435,6 +501,7 @@ export default function AdminDashboardPage({ session, onSignOut, onSessionUpdate
   const [toDate, setToDate] = useState('')
   const [includeDeleted, setIncludeDeleted] = useState(false)
   const [selectedTenantId, setSelectedTenantId] = useState('')
+  const [musterTarget, setMusterTarget] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
@@ -921,11 +988,20 @@ export default function AdminDashboardPage({ session, onSignOut, onSessionUpdate
                       token={token}
                       onRefresh={() => setRefreshKey((value) => value + 1)}
                       onOpenContractor={setSelectedTenantId}
+                      onOpenMusterCard={(tid, wid) => setMusterTarget({ tenantId: tid, workerId: wid })}
                       planOptions={planOptions}
                     />
                   </>
                 ) : activePage === 'profile' ? (
                   <AdminProfileSection session={session} onSessionUpdate={onSessionUpdate} />
+                ) : activePage === 'notifications' ? (
+                  <NotificationsSection token={token} />
+                ) : activePage === 'subscribers' ? (
+                  <SubscribersSection token={token} onOpenContractor={setSelectedTenantId} />
+                ) : activePage === 'admob' ? (
+                  <AdMobSection token={token} />
+                ) : activePage === 'playstore' ? (
+                  <PlayStoreSection token={token} />
                 ) : activePage === 'reports' ? (
                   <ReportsSection
                     token={token}
@@ -960,6 +1036,15 @@ export default function AdminDashboardPage({ session, onSignOut, onSessionUpdate
           planOptions={planOptions}
           onClose={() => setSelectedTenantId('')}
           onGlobalRefresh={() => setRefreshKey((v) => v + 1)}
+        />
+      )}
+
+      {musterTarget && (
+        <MusterCardModal
+          tenantId={musterTarget.tenantId}
+          workerId={musterTarget.workerId}
+          token={token}
+          onClose={() => setMusterTarget(null)}
         />
       )}
     </div>

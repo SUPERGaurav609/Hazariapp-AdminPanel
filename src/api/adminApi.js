@@ -149,3 +149,74 @@ export function deletePlan(id, token) {
     token,
   });
 }
+
+// Push Notifications
+export function getNotifications(token, signal) {
+  return apiRequest('/admin/notifications', { token, signal });
+}
+
+export function createNotification(payload, token) {
+  return apiRequest('/admin/notifications', {
+    method: 'POST',
+    token,
+    body: payload,
+  });
+}
+
+export function deleteNotification(id, token) {
+  return apiRequest(`/admin/notifications/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    token,
+  });
+}
+
+// Subscriber Count & Amount
+export function getSubscribersSummary(token, { q = '', plan = '', signal } = {}) {
+  const query = new URLSearchParams();
+  if (q.trim()) query.set('q', q.trim());
+  if (plan) query.set('plan', plan);
+  const qs = query.toString();
+  return apiRequest(`/admin/subscribers${qs ? `?${qs}` : ''}`, { token, signal });
+}
+
+// AdMob Earned Amount
+export function getAdMobEntries(token, signal) {
+  return apiRequest('/admin/admob', { token, signal });
+}
+
+export function createAdMobEntry(payload, token) {
+  return apiRequest('/admin/admob', {
+    method: 'POST',
+    token,
+    body: payload,
+  });
+}
+
+export function deleteAdMobEntry(id, token) {
+  return apiRequest(`/admin/admob/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    token,
+  });
+}
+
+// Play Store Data
+export function getPlayStoreData(token, signal) {
+  return apiRequest('/admin/playstore', { token, signal });
+}
+
+export function updatePlayStoreData(payload, token) {
+  return apiRequest('/admin/playstore', {
+    method: 'POST',
+    token,
+    body: payload,
+  });
+}
+
+// Worker Muster Card
+export function getWorkerMusterCard(tenantId, workerId, month, token, signal) {
+  const qs = month ? `?month=${encodeURIComponent(month)}` : '';
+  return apiRequest(`/admin/workers/${encodeURIComponent(tenantId)}/${encodeURIComponent(workerId)}/muster-card${qs}`, {
+    token,
+    signal,
+  });
+}
