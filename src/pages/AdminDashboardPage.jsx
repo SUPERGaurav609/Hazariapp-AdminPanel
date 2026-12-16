@@ -19,9 +19,9 @@ import MusterCardModal from '../components/MusterCardModal.jsx'
 import NotificationsSection from '../components/NotificationsSection.jsx'
 import PlansSection from '../components/PlansSection.jsx'
 import PlayStoreSection from '../components/PlayStoreSection.jsx'
-import ReportsSection from '../components/ReportsSection.jsx'
 import SettingsSection from '../components/SettingsSection.jsx'
 import SubscribersSection from '../components/SubscribersSection.jsx'
+import { downloadContractorCsvReport } from '../utils/csvReport.js'
 
 const navGroups = [
   { label: 'WORKSPACE', items: [{ id: 'dashboard', label: 'Dashboard', icon: 'grid' }] },
@@ -38,7 +38,6 @@ const navGroups = [
     items: [
       { id: 'subscribers', label: 'Subscriber Count & Amount', icon: 'plan' },
       { id: 'advances', label: 'Advances & wages', icon: 'wallet' },
-      { id: 'reports', label: 'Reports & muster cards', icon: 'report' },
       { id: 'admob', label: 'AdMob Earned Amount', icon: 'chart' },
     ],
   },
@@ -139,12 +138,6 @@ const sections = {
       ['tenantLink', 'WORKSPACE'],
       ['rowAction', 'ACTION'],
     ],
-  },
-  reports: {
-    title: 'Reports & muster cards',
-    subtitle: 'Live contractor-wise & worker-wise wage ledgers, hajri totals and CSV exports.',
-    icon: 'report',
-    columns: [],
   },
   settings: {
     title: 'App settings',
@@ -277,7 +270,7 @@ function recordActionKey(page, row) {
   return `${page}-${row.recordKey || [row.tenantId || '', row.id ?? '', row.workerId ?? '', row.siteId ?? '', row.date || ''].join(':')}`
 }
 
-const VALID_PAGES = [...navGroups.flatMap((group) => group.items.map((item) => item.id)), 'reports', 'settings']
+const VALID_PAGES = [...navGroups.flatMap((group) => group.items.map((item) => item.id)), 'settings']
 
 function computePlanExpiry(plan, billing) {
   if (plan === 'FREE') return 0
@@ -287,8 +280,22 @@ function computePlanExpiry(plan, billing) {
 function RecordsTable({ activePage, section, records, loading, error, page, pages, onPageChange, token, onRefresh, onOpenContractor, onOpenMusterCard, planOptions }) {
   const [drafts, setDrafts] = useState({})
   const [saving, setSaving] = useState('')
+  const [downloadingCsv, setDownloadingCsv] = useState('')
   const [notice, setNotice] = useState('')
   const fields = section.columns
+
+  async function handleDownloadCsv(tenantId, contractorName, rowKey) {
+    setDownloadingCsv(rowKey)
+    setNotice('')
+    try {
+      await downloadContractorCsvReport({ token, tenantId, contractorName })
+      setNotice(`Downloaded CSV report for ${contractorName || tenantId || 'all contractors'}.`)
+    } catch (err) {
+      setNotice(err.message || 'Failed to download CSV report.')
+    } finally {
+      setDownloadingCsv('')
+    }
+  }
 
   async function savePlan(row) {
     const key = String(row.tenantId || '')
@@ -410,14 +417,34 @@ function RecordsTable({ activePage, section, records, loading, error, page, page
                         </span>
                       ) : field === 'rowAction' ? (
                         <div className="flex flex-wrap items-center gap-1.5">
-                          {activePage === 'workers' && (
+                          {activePage === 'contractors' && (
                             <button
                               type="button"
-                              onClick={() => onOpenMusterCard?.(row.tenantId, row.id)}
-                              className="rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100"
+                              disabled={downloadingCsv === actionKey}
+                              onClick={() => handleDownloadCsv(row.tenantId, row.businessName || row.name, actionKey)}
+                              className="rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
                             >
-                              Muster Card
+                              {downloadingCsv === actionKey ? 'Exporting...' : 'Download CSV'}
                             </button>
+                          )}
+                          {activePage === 'workers' && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => onOpenMusterCard?.(row.tenantId, row.id)}
+                                className="rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100"
+                              >
+                                Muster Card
+                              </button>
+                              <button
+                                type="button"
+                                disabled={downloadingCsv === actionKey}
+                                onClick={() => handleDownloadCsv(row.tenantId, row.contractorBusiness || row.tenantId, actionKey)}
+                                className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-50"
+                              >
+                                {downloadingCsv === actionKey ? 'Exporting...' : 'Report CSV'}
+                              </button>
+                            </>
                           )}
                           <button
                             type="button"
@@ -859,7 +886,7 @@ export default function AdminDashboardPage({ session, onSignOut, onSessionUpdate
                       <span className="grid size-9 place-items-center rounded-xl bg-blue-50 text-blue-700"><Icon name="grid" className="size-[18px]" /></span>
                     </div>
                     <div className="mt-4 grid grid-cols-2 gap-2">
-                      {[{ id: 'contractors', label: 'Contractors', icon: 'building' }, { id: 'workers', label: 'Workers', icon: 'users' }, { id: 'sites', label: 'Sites', icon: 'pin' }, { id: 'reports', label: 'Reports & Ledgers', icon: 'report' }].map((item) => (
+                      {[{ id: 'contractors', label: 'Contractors', icon: 'building' }, { id: 'workers', label: 'Workers', icon: 'users' }, { id: 'subscribers', label: 'Subscribers', icon: 'plan' }, { id: 'notifications', label: 'Push Notification', icon: 'bell' }].map((item) => (
                         <button key={item.id} onClick={() => setActivePage(item.id)} type="button" className="flex items-center gap-2.5 rounded-xl border border-slate-100 px-3 py-3 text-left text-xs font-medium text-slate-600 transition hover:border-blue-200 hover:bg-blue-50">
                           <span className="grid size-8 place-items-center rounded-lg bg-slate-50 text-blue-700"><Icon name={item.icon} className="size-4" /></span>
                           {item.label}
@@ -967,13 +994,31 @@ export default function AdminDashboardPage({ session, onSignOut, onSessionUpdate
                           </button>
                         )}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setRefreshKey((v) => v + 1)}
-                        className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-                      >
-                        <Icon name="refresh" className={`size-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
-                      </button>
+                      <div className="flex shrink-0 items-center gap-2">
+                        {(activePage === 'contractors' || activePage === 'workers') && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const selected = filterOptions.contractors.find((c) => c.tenantId === tenantFilter)
+                              downloadContractorCsvReport({
+                                token,
+                                tenantId: activePage === 'workers' ? tenantFilter : '',
+                                contractorName: selected?.businessName || selected?.name || '',
+                              }).catch((err) => window.alert(err.message || 'CSV export failed'))
+                            }}
+                            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                          >
+                            Download {activePage === 'workers' && tenantFilter ? 'Contractor ' : ''}CSV
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setRefreshKey((v) => v + 1)}
+                          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                        >
+                          <Icon name="refresh" className={`size-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
+                        </button>
+                      </div>
                     </div>
                     <RecordsTable
                       key={activePage}
@@ -1002,20 +1047,6 @@ export default function AdminDashboardPage({ session, onSignOut, onSessionUpdate
                   <AdMobSection token={token} />
                 ) : activePage === 'playstore' ? (
                   <PlayStoreSection token={token} />
-                ) : activePage === 'reports' ? (
-                  <ReportsSection
-                    token={token}
-                    onOpenContractor={setSelectedTenantId}
-                    filterOptions={filterOptions}
-                    filterOptionsLoading={filterOptionsLoading}
-                    filterOptionsError={filterOptionsError}
-                    tenantId={tenantFilter}
-                    siteFilter={siteFilter}
-                    siteId={selectedSiteId}
-                    siteTenantId={selectedSiteTenantId}
-                    onTenantChange={handleTenantFilterChange}
-                    onSiteChange={handleSiteFilterChange}
-                  />
                 ) : (
                   <SettingsSection token={token} onOpenContractor={setSelectedTenantId} />
                 )}

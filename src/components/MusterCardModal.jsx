@@ -161,108 +161,129 @@ export default function MusterCardModal({ tenantId, workerId, initialMonth, toke
               </div>
 
               {/* Info Box */}
-              <div className="mt-2 rounded-lg border-[1.5px] border-[#153B32] p-2.5 text-[11px] leading-relaxed">
-                <div className="flex gap-2">
-                  <span className="w-36 shrink-0 font-bold text-[#0B2923]/80">CONTRACTOR:</span>
-                  <span className="font-bold">{data?.contractorName || '—'}</span>
+              <div className="mt-2 space-y-1.5 rounded-lg border-[1.5px] border-[#153B32] p-2.5 text-[10.5px]">
+                <div className="flex items-end gap-2">
+                  <span className="shrink-0 font-bold text-[#0B2923]/85">NAME OF THE CONTRACTOR</span>
+                  <span className="min-w-0 flex-1 truncate border-b border-[#153B32]/80 pb-0.5 font-extrabold">
+                    {data?.contractorName || '—'}
+                  </span>
                 </div>
-                <div className="flex gap-2">
-                  <span className="w-36 shrink-0 font-bold text-[#0B2923]/80">SITE / ADDRESS:</span>
-                  <span className="font-bold">{data?.siteName || 'All Sites'}</span>
+                <div className="flex items-end gap-2">
+                  <span className="shrink-0 font-bold text-[#0B2923]/85">ADDRESS</span>
+                  <span className="min-w-0 flex-1 truncate border-b border-[#153B32]/80 pb-0.5 font-extrabold">
+                    {data?.siteName || 'All Sites'}
+                  </span>
                 </div>
-                <div className="flex gap-2">
-                  <span className="w-36 shrink-0 font-bold text-[#0B2923]/80">WORKER NAME:</span>
-                  <span className="font-bold">
+                <div className="flex items-end gap-2">
+                  <span className="shrink-0 font-bold text-[#0B2923]/85">NAME OF THE WORKER</span>
+                  <span className="min-w-0 flex-1 truncate border-b border-[#153B32]/80 pb-0.5 font-extrabold">
                     {worker.name}
                     {worker.phone ? ` (${worker.phone})` : ''}
                   </span>
                 </div>
-                <div className="flex gap-2">
-                  <span className="w-36 shrink-0 font-bold text-[#0B2923]/80">DAILY RATE / MONTH:</span>
-                  <span className="font-bold">
-                    ₹{Math.round(Number(worker.dailyWage || 500))}/Day • {monthDisplay}
-                  </span>
+                <div className="grid grid-cols-12 gap-3 pt-0.5">
+                  <div className="col-span-5 flex items-end gap-2">
+                    <span className="shrink-0 font-bold text-[#0B2923]/85">TOTAL HAJRI</span>
+                    <span className="min-w-0 flex-1 truncate border-b border-[#153B32]/80 pb-0.5 font-extrabold">
+                      {formatHajri(totals.totalHajri)} Din
+                    </span>
+                  </div>
+                  <div className="col-span-7 flex items-end gap-2">
+                    <span className="shrink-0 font-bold text-[#0B2923]/85">MONTH</span>
+                    <span className="min-w-0 flex-1 truncate border-b border-[#153B32]/80 pb-0.5 font-extrabold">
+                      {monthDisplay}
+                    </span>
+                  </div>
                 </div>
               </div>
 
-              {/* 2-Column Register Table (16 rows) */}
-              <div className="mt-2 border-[1.5px] border-[#153B32]">
-                <div className="grid grid-cols-6 bg-[#153B32]/12 py-1 text-center text-[10px] font-bold">
-                  <div>Date</div>
-                  <div>Hajri</div>
-                  <div className="border-r-[1.5px] border-[#153B32]">Adv.</div>
-                  <div>Date</div>
-                  <div>Hajri</div>
-                  <div>Adv.</div>
-                </div>
+              {/* 2-Column Register Table (16 rows, full horizontal & vertical grid) */}
+              <table className="mt-2 w-full border-collapse border-[1.5px] border-[#153B32] text-center text-[10px]">
+                <thead>
+                  <tr className="bg-[#153B32]/12 font-bold">
+                    <th className="w-[9%] border border-[#153B32] py-1">Date</th>
+                    <th className="w-[12%] border border-[#153B32] py-1">Present</th>
+                    <th className="w-[16%] border border-[#153B32] py-1">Adv.</th>
+                    <th className="w-[13%] border border-[#153B32] py-1">Sign.</th>
+                    <th className="w-[10%] border border-[#153B32] py-1">Date</th>
+                    <th className="w-[12%] border border-[#153B32] py-1">Present</th>
+                    <th className="w-[16%] border border-[#153B32] py-1">Adv.</th>
+                    <th className="w-[12%] border border-[#153B32] py-1">Sign.</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {Array.from({ length: 16 }, (_, i) => {
+                    const lDay = i + 1;
+                    const rDay = i + 17;
+                    const lAtt = attByDay[lDay]?.status || '';
+                    const lAdv = advByDay[lDay];
+                    const rValid = rDay <= daysInMonth;
+                    const rIsTotal = rDay === 32;
+                    const rLabel = rIsTotal ? 'TOTAL' : String(rDay);
+                    const rAtt = rIsTotal
+                      ? formatHajri(totals.totalHajri)
+                      : rValid
+                        ? attByDay[rDay]?.status || ''
+                        : '—';
+                    const rAdv = rIsTotal
+                      ? `₹${Math.round(totals.totalAdvance)}`
+                      : rValid && advByDay[rDay]
+                        ? `₹${Math.round(advByDay[rDay])}`
+                        : '';
 
-                {Array.from({ length: 16 }, (_, i) => {
-                  const lDay = i + 1;
-                  const rDay = i + 17;
-                  const lAtt = attByDay[lDay]?.status || '';
-                  const lAdv = advByDay[lDay];
-                  const rValid = rDay <= daysInMonth;
-                  const rIsTotal = rDay === 32;
-                  const rLabel = rIsTotal ? 'TOT' : String(rDay);
-                  const rAtt = rIsTotal
-                    ? formatHajri(totals.totalHajri)
-                    : rValid
-                      ? attByDay[rDay]?.status || ''
-                      : '—';
-                  const rAdv = rIsTotal
-                    ? String(Math.round(totals.totalAdvance))
-                    : rValid && advByDay[rDay]
-                      ? String(Math.round(advByDay[rDay]))
-                      : '';
-
-                  return (
-                    <div
-                      key={lDay}
-                      className="grid grid-cols-6 border-t border-[#153B32]/70 py-1 text-center text-[10.5px]"
-                    >
-                      <div className="font-bold">{lDay}</div>
-                      <div className={`font-bold ${lAtt === 'A' ? 'text-[#B91C1C]' : 'text-[#047857]'}`}>
-                        {lAtt}
-                      </div>
-                      <div className="border-r-[1.5px] border-[#153B32] text-[10px]">
-                        {lAdv ? Math.round(lAdv) : ''}
-                      </div>
-                      <div className="font-bold">{rLabel}</div>
-                      <div className={`font-bold ${rAtt === 'A' ? 'text-[#B91C1C]' : 'text-[#047857]'}`}>
-                        {rAtt}
-                      </div>
-                      <div className="text-[10px]">{rAdv}</div>
-                    </div>
-                  );
-                })}
-              </div>
+                    return (
+                      <tr key={lDay}>
+                        <td className="border border-[#153B32] py-1 font-bold">{lDay}</td>
+                        <td className={`border border-[#153B32] py-1 font-bold ${lAtt === 'A' ? 'text-[#B91C1C]' : 'text-[#0B2923]'}`}>
+                          {lAtt}
+                        </td>
+                        <td className="border border-[#153B32] py-1">
+                          {lAdv ? `₹${Math.round(lAdv)}` : ''}
+                        </td>
+                        <td className="border border-[#153B32] py-1" />
+                        <td className={`border border-[#153B32] py-1 font-bold ${rIsTotal ? 'text-[9px]' : ''}`}>
+                          {rLabel}
+                        </td>
+                        <td className={`border border-[#153B32] py-1 font-bold ${!rIsTotal && rAtt === 'A' ? 'text-[#B91C1C]' : 'text-[#0B2923]'}`}>
+                          {rAtt}
+                        </td>
+                        <td className={`border border-[#153B32] py-1 ${rIsTotal ? 'font-bold' : ''}`}>
+                          {rAdv}
+                        </td>
+                        <td className="border border-[#153B32] py-1" />
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
 
               {/* Bottom Summary + Signature */}
               <div className="mt-2 grid grid-cols-12 gap-1.5">
-                <div className="col-span-7 space-y-1 border-[1.5px] border-[#153B32] p-2 text-[11px]">
+                <div className="col-span-7 space-y-1 border-[1.5px] border-[#153B32] p-2.5 text-[11px]">
                   <div className="flex justify-between gap-2">
-                    <span className="font-bold">TOTAL HAJRI:</span>
-                    <span className="font-black">{formatHajri(totals.totalHajri)}</span>
+                    <span className="font-bold">TOTAL HAJRI</span>
+                    <span className="font-black">{formatHajri(totals.totalHajri)} Din</span>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <span className="font-bold">TOTAL WAGES:</span>
+                    <span className="font-bold">TOTAL WAGES</span>
                     <span className="font-black">{formatRupees(totals.totalPay)}</span>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <span className="font-bold">ADVANCE:</span>
+                    <span className="font-bold">ADVANCE</span>
                     <span className="font-black">{formatRupees(totals.totalAdvance)}</span>
                   </div>
                   <div className="flex justify-between gap-2 border-t border-[#153B32]/40 pt-1">
-                    <span className="font-bold">{totals.balance >= 0 ? 'NET BALANCE:' : 'ADV. BAAKI:'}</span>
+                    <span className="font-bold">{totals.balance >= 0 ? 'NET BALANCE' : 'ADV. BAAKI'}</span>
                     <span className={`font-black ${totals.balance >= 0 ? 'text-[#047857]' : 'text-[#B91C1C]'}`}>
                       {formatRupees(totals.balance)}
                     </span>
                   </div>
                 </div>
-                <div className="col-span-5 flex items-end justify-center border-[1.5px] border-[#153B32] p-2 text-center">
-                  <span className="text-[8.5px] font-bold leading-tight">
-                    RECEIVER&apos;S SIGNATURE OR THUMB IMPRESSION
-                  </span>
+                <div className="col-span-5 flex flex-col border-[1.5px] border-[#153B32]">
+                  <div className="border-b border-[#153B32] px-2 py-1.5 text-center text-[8px] font-extrabold leading-tight">
+                    RECEIVER&apos;S SIGNATURE<br />OR<br />THUMB IMPRESSION
+                  </div>
+                  <div className="min-h-[56px] flex-1" />
                 </div>
               </div>
             </div>
