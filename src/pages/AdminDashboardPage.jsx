@@ -92,6 +92,7 @@ const sections = {
       ['name', 'WORKER'],
       ['contractorBusiness', 'BUSINESS'],
       ['contractorName', 'CONTRACTOR'],
+      ['userType', 'USER TYPE'],
       ['phone', 'PHONE'],
       ['dailyWage', 'DAILY WAGE'],
       ['defaultSiteDisplay', 'DEFAULT SITE'],
