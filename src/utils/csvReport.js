@@ -64,6 +64,11 @@ export async function downloadContractorCsvReport({ token, tenantId = '', contra
       Math.round(Number(w.netPayable || 0)),
     ]);
 
+    const grandTotalHajri = workers.reduce((s, w) => s + Number(w.totalHajri || 0), 0);
+    const grandTotalWages = workers.reduce((s, w) => s + Math.round(Number(w.totalWages || 0)), 0);
+    const grandTotalAdvances = workers.reduce((s, w) => s + Math.round(Number(w.totalAdvances || 0)), 0);
+    const grandNetPayable = workers.reduce((s, w) => s + Math.round(Number(w.netPayable || 0)), 0);
+
     rows.push([
       cleanTenant,
       cName || 'TOTAL',
@@ -74,10 +79,10 @@ export async function downloadContractorCsvReport({ token, tenantId = '', contra
       '',
       '',
       '',
-      Number(totals.totalHajri || 0),
-      Math.round(Number(totals.totalWages || 0)),
-      Math.round(Number(totals.totalAdvances || 0)),
-      Math.round(Number(totals.netPayable || 0)),
+      Math.round(grandTotalHajri * 100) / 100,
+      grandTotalWages,
+      grandTotalAdvances,
+      grandNetPayable,
     ]);
 
     const slug = cleanTenant.replace(/[^a-zA-Z0-9_-]/g, '_');

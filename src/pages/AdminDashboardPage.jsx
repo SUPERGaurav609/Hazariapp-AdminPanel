@@ -8,6 +8,8 @@ import {
   getAdminPlans,
   getDashboard,
   getRecords,
+  toggleContractorDelete,
+  toggleContractorFreeze,
   toggleWorkerDelete,
   updateContractorPlan,
 } from '../api/adminApi.js'
@@ -38,7 +40,7 @@ const navGroups = [
     items: [
       { id: 'subscribers', label: 'Subscriber Count & Amount', icon: 'plan' },
       { id: 'advances', label: 'Advances & wages', icon: 'wallet' },
-      { id: 'admob', label: 'AdMob Earned Amount', icon: 'chart' },
+      // { id: 'admob', label: 'AdMob Earned Amount', icon: 'chart' },
     ],
   },
   {
@@ -67,6 +69,11 @@ const sections = {
     columns: [
       ['name', 'CONTRACTOR'],
       ['identity', 'PHONE / EMAIL'],
+      ['country', 'COUNTRY'],
+      ['state', 'STATE'],
+      ['district', 'DISTRICT'],
+      ['userType', 'USER TYPE'],
+      ['contractorStatus', 'STATUS'],
       ['sitesCount', 'SITES'],
       ['workersCount', 'WORKERS'],
       ['totalWages', 'WAGES'],
@@ -74,6 +81,7 @@ const sections = {
       ['netPayable', 'NET PAYABLE'],
       ['planControl', 'PLAN & BILLING'],
       ['historyAction', 'HISTORY'],
+      ['rowAction', 'ACCESS & REPORT'],
     ],
   },
   workers: {
@@ -315,6 +323,25 @@ function RecordsTable({ activePage, section, records, loading, error, page, page
     }
   }
 
+  async function handleContractorFreeze(row) {
+    const tid = String(row.tenantId || '')
+    if (!tid) return
+    const actionKey = `freeze-${recordActionKey(activePage, row)}`
+    const nextFrozen = !(row.isFrozen || row.accountStatus === 'FROZEN')
+    if (!window.confirm(`${nextFrozen ? 'Freeze' : 'Unfreeze'} contractor "${row.businessName || row.name || tid}"? Their records and history will remain preserved.`)) return
+    setSaving(actionKey)
+    setNotice('')
+    try {
+      await toggleContractorFreeze(tid, token)
+      setNotice(`${nextFrozen ? 'Froze' : 'Unfroze'} contractor "${row.businessName || row.name || tid}" (history preserved).`)
+      onRefresh()
+    } catch (actionError) {
+      setNotice(actionError.message)
+    } finally {
+      setSaving('')
+    }
+  }
+
   async function handleRowAction(row) {
     const tid = String(row.tenantId || '')
     if (!tid) return
@@ -322,7 +349,15 @@ function RecordsTable({ activePage, section, records, loading, error, page, page
     setSaving(actionKey)
     setNotice('')
     try {
-      if (activePage === 'workers') {
+      if (activePage === 'contractors') {
+        const nextDeleted = !(row.isDeleted || row.accountStatus === 'DELETED')
+        if (!window.confirm(`${nextDeleted ? 'Delete' : 'Restore'} contractor "${row.businessName || row.name || tid}"? All attendance, advances & history records will be kept intact.`)) {
+          setSaving('')
+          return
+        }
+        await toggleContractorDelete(tid, token)
+        setNotice(`${nextDeleted ? 'Deleted' : 'Restored'} contractor "${row.businessName || row.name || tid}" (records & history preserved).`)
+      } else if (activePage === 'workers') {
         await toggleWorkerDelete(tid, row.id, token)
         setNotice(`Updated status for ${row.name}.`)
       } else if (activePage === 'sites') {
@@ -361,10 +396,18 @@ function RecordsTable({ activePage, section, records, loading, error, page, page
           </thead>
           <tbody className="divide-y divide-slate-100">
             {records.map((row, index) => {
-              const isDeleted = row.isDeleted === true || row.isDeleted === 1 || row.isDeleted === '1'
+              const isDeleted = row.isDeleted === true || row.isDeleted === 1 || row.isDeleted === '1' || row.accountStatus === 'DELETED'
+              const isFrozen = !isDeleted && (row.isFrozen === true || row.isFrozen === 1 || row.isFrozen === '1' || row.accountStatus === 'FROZEN')
               const actionKey = recordActionKey(activePage, row)
+              const rowBgClass = activePage === 'contractors'
+                ? (isDeleted
+                    ? 'bg-red-50/75 hover:bg-red-100/70'
+                    : isFrozen
+                      ? 'bg-amber-50/85 hover:bg-amber-100/75'
+                      : 'hover:bg-slate-50/70')
+                : 'hover:bg-slate-50/70'
               return (
-                <tr key={row.recordKey || [activePage, row.tenantId || '', row.id ?? '', row.workerId ?? '', row.siteId ?? '', row.date || '', index].join(':')} className="align-middle hover:bg-slate-50/70">
+                <tr key={row.recordKey || [activePage, row.tenantId || '', row.id ?? '', row.workerId ?? '', row.siteId ?? '', row.date || '', index].join(':')} className={`align-middle transition-colors ${rowBgClass}`}>
                   {fields.map(([field, label]) => (
                     <td key={label} className="px-4 py-3.5 text-xs text-slate-600">
                       {field === 'planControl' ? (
@@ -399,7 +442,7 @@ function RecordsTable({ activePage, section, records, loading, error, page, page
                         <button
                           type="button"
                           onClick={() => onOpenContractor(row.tenantId)}
-                          className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[11px] font-semibold text-blue-700 hover:bg-blue-100"
+                          className="shrink-0 whitespace-nowrap rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[11px] font-semibold text-blue-700 hover:bg-blue-100"
                         >
                           View History
                         </button>
@@ -411,21 +454,91 @@ function RecordsTable({ activePage, section, records, loading, error, page, page
                         >
                           {row.tenantId || '-'}
                         </button>
+                      ) : field === 'contractorStatus' ? (
+                        (() => {
+                          const isDel = Boolean(row.isDeleted || row.accountStatus === 'DELETED')
+                          const isFrz = Boolean(row.isFrozen || row.accountStatus === 'FROZEN')
+                          return (
+                            <span
+                              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${
+                                isDel
+                                  ? 'border-red-300 bg-red-100 text-red-800'
+                                  : isFrz
+                                    ? 'border-amber-300 bg-amber-100 text-amber-800'
+                                    : 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                              }`}
+                            >
+                              <span
+                                className={`size-1.5 rounded-full ${
+                                  isDel ? 'bg-red-600' : isFrz ? 'bg-amber-500' : 'bg-emerald-500'
+                                }`}
+                              />
+                              {isDel ? 'Deleted' : isFrz ? 'Frozen' : 'Active'}
+                            </span>
+                          )
+                        })()
+                      ) : field === 'country' || field === 'state' || field === 'district' ? (
+                        <span className="whitespace-nowrap text-xs font-medium text-slate-700">{row[field] || '—'}</span>
+                      ) : field === 'userType' ? (
+                        row.userType ? (
+                          <span className="inline-flex whitespace-nowrap rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
+                            {row.userType}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-slate-400">—</span>
+                        )
                       ) : field === 'workerStatus' ? (
                         <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${isDeleted ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'}`}>
                           {isDeleted ? 'Deleted' : 'Active'}
                         </span>
                       ) : field === 'rowAction' ? (
-                        <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="flex flex-nowrap items-center gap-1.5 whitespace-nowrap">
                           {activePage === 'contractors' && (
-                            <button
-                              type="button"
-                              disabled={downloadingCsv === actionKey}
-                              onClick={() => handleDownloadCsv(row.tenantId, row.businessName || row.name, actionKey)}
-                              className="rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
-                            >
-                              {downloadingCsv === actionKey ? 'Exporting...' : 'Download CSV'}
-                            </button>
+                            <>
+                              {(() => {
+                                const isDel = Boolean(row.isDeleted || row.accountStatus === 'DELETED')
+                                const isFrz = Boolean(row.isFrozen || row.accountStatus === 'FROZEN')
+                                const freezeKey = `freeze-${actionKey}`
+                                return (
+                                  <>
+                                    {!isDel && (
+                                      <button
+                                        type="button"
+                                        disabled={saving === freezeKey}
+                                        onClick={() => handleContractorFreeze(row)}
+                                        className={`shrink-0 whitespace-nowrap rounded-lg border px-2.5 py-1 text-[11px] font-semibold disabled:opacity-50 ${
+                                          isFrz
+                                            ? 'border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                            : 'border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100'
+                                        }`}
+                                      >
+                                        {saving === freezeKey ? '...' : isFrz ? 'Unfreeze' : 'Freeze'}
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      disabled={saving === actionKey}
+                                      onClick={() => handleRowAction(row)}
+                                      className={`shrink-0 whitespace-nowrap rounded-lg border px-2.5 py-1 text-[11px] font-semibold disabled:opacity-50 ${
+                                        isDel
+                                          ? 'border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100'
+                                          : 'border-red-200 text-red-600 hover:bg-red-50'
+                                      }`}
+                                    >
+                                      {saving === actionKey ? '...' : isDel ? 'Restore' : 'Delete'}
+                                    </button>
+                                  </>
+                                )
+                              })()}
+                              <button
+                                type="button"
+                                disabled={downloadingCsv === actionKey}
+                                onClick={() => handleDownloadCsv(row.tenantId, row.businessName || row.name, actionKey)}
+                                className="shrink-0 whitespace-nowrap rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
+                              >
+                                {downloadingCsv === actionKey ? 'Exporting...' : 'Download CSV'}
+                              </button>
+                            </>
                           )}
                           {activePage === 'workers' && (
                             <>
@@ -446,18 +559,31 @@ function RecordsTable({ activePage, section, records, loading, error, page, page
                               </button>
                             </>
                           )}
-                          <button
-                            type="button"
-                            disabled={saving === actionKey}
-                            onClick={() => handleRowAction(row)}
-                            className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold disabled:opacity-50 ${
-                              activePage === 'workers'
-                                ? 'border-slate-200 text-slate-700 hover:bg-slate-100'
-                                : 'border-red-200 text-red-600 hover:bg-red-50'
-                            }`}
-                          >
-                            {activePage === 'workers' ? (isDeleted ? 'Restore' : 'Remove') : 'Delete'}
-                          </button>
+                          {activePage !== 'contractors' && (
+                            <button
+                              type="button"
+                              disabled={saving === actionKey}
+                              onClick={() => handleRowAction(row)}
+                              className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold disabled:opacity-50 ${
+                                activePage === 'workers'
+                                  ? 'border-slate-200 text-slate-700 hover:bg-slate-100'
+                                  : 'border-red-200 text-red-600 hover:bg-red-50'
+                              }`}
+                            >
+                              {activePage === 'workers' ? (isDeleted ? 'Restore' : 'Remove') : 'Delete'}
+                            </button>
+                          )}
+                        </div>
+                      ) : field === 'location' ? (
+                        <div className="min-w-[140px]">
+                          <p className="text-xs font-medium text-slate-700">
+                            {[row.district, row.state, row.country].filter(Boolean).join(', ') || '—'}
+                          </p>
+                          {row.userType && (
+                            <span className="mt-0.5 inline-block rounded-md bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">
+                              {row.userType}
+                            </span>
+                          )}
                         </div>
                       ) : field === 'name' && activePage === 'contractors' ? (
                         <div>
@@ -526,6 +652,8 @@ export default function AdminDashboardPage({ session, onSignOut, onSessionUpdate
   const [siteFilter, setSiteFilter] = useState('')
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
+  const [contractorStatusFilter, setContractorStatusFilter] = useState('')
+  const [contractorPlanFilter, setContractorPlanFilter] = useState('')
   const [includeDeleted, setIncludeDeleted] = useState(false)
   const [selectedTenantId, setSelectedTenantId] = useState('')
   const [musterTarget, setMusterTarget] = useState(null)
@@ -650,6 +778,8 @@ export default function AdminDashboardPage({ session, onSignOut, onSessionUpdate
         siteTenantId: selectedSiteTenantId,
         from: fromDate,
         to: toDate,
+        status: activePage === 'contractors' ? contractorStatusFilter : '',
+        plan: activePage === 'contractors' ? contractorPlanFilter : '',
         includeDeleted,
         refresh: refreshKey > 0,
         signal: controller.signal,
@@ -666,7 +796,7 @@ export default function AdminDashboardPage({ session, onSignOut, onSessionUpdate
       active = false
       controller.abort()
     }
-  }, [activePage, activeSection, page, debouncedSearch, tenantFilter, selectedSiteId, selectedSiteTenantId, fromDate, toDate, includeDeleted, token, refreshKey])
+  }, [activePage, activeSection, page, debouncedSearch, tenantFilter, selectedSiteId, selectedSiteTenantId, fromDate, toDate, contractorStatusFilter, contractorPlanFilter, includeDeleted, token, refreshKey])
 
   const adminName = user?.displayName || user?.email || 'System Admin'
   const pages = Math.max(1, Math.ceil(recordTotal / 25))
@@ -931,6 +1061,32 @@ export default function AdminDashboardPage({ session, onSignOut, onSessionUpdate
                             placeholder={`Search ${activeSection.title.toLowerCase()}`}
                           />
                         </label>
+                        {activePage === 'contractors' && (
+                          <>
+                            <select
+                              aria-label="Filter by account status"
+                              value={contractorStatusFilter}
+                              onChange={(e) => { setContractorStatusFilter(e.target.value); setPage(1) }}
+                              className="min-h-10 rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-xs font-medium text-slate-700 outline-none focus:border-blue-400 focus:bg-white"
+                            >
+                              <option value="">All Status</option>
+                              <option value="ACTIVE">Active Only</option>
+                              <option value="FROZEN">Frozen Only</option>
+                              <option value="DELETED">Deleted Only</option>
+                            </select>
+                            <select
+                              aria-label="Filter by subscription plan"
+                              value={contractorPlanFilter}
+                              onChange={(e) => { setContractorPlanFilter(e.target.value); setPage(1) }}
+                              className="min-h-10 rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-xs font-medium text-slate-700 outline-none focus:border-blue-400 focus:bg-white"
+                            >
+                              <option value="">All Plans</option>
+                              {planOptions.map((p) => (
+                                <option key={p.id} value={p.id}>{p.title || p.name || p.id}</option>
+                              ))}
+                            </select>
+                          </>
+                        )}
                         {activePage !== 'contractors' && (
                           <AdminDataFilters
                             contractors={filterOptions.contractors}
@@ -975,7 +1131,7 @@ export default function AdminDashboardPage({ session, onSignOut, onSessionUpdate
                             Include deleted
                           </label>
                         )}
-                        {(search || tenantFilter || siteFilter || fromDate || toDate || includeDeleted) && (
+                        {(search || tenantFilter || siteFilter || fromDate || toDate || contractorStatusFilter || contractorPlanFilter || includeDeleted) && (
                           <button
                             type="button"
                             onClick={() => {
@@ -985,6 +1141,8 @@ export default function AdminDashboardPage({ session, onSignOut, onSessionUpdate
                               setSiteFilter('')
                               setFromDate('')
                               setToDate('')
+                              setContractorStatusFilter('')
+                              setContractorPlanFilter('')
                               setIncludeDeleted(false)
                               setPage(1)
                             }}

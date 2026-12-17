@@ -26,7 +26,7 @@ export function getAdminFilters(token, signal, { refresh = false } = {}) {
 export function getRecords(
   section,
   token,
-  { page = 1, limit = 25, q = '', tenantId = '', siteId = '', siteTenantId = '', from = '', to = '', includeDeleted = false, refresh = false, signal } = {},
+  { page = 1, limit = 25, q = '', tenantId = '', siteId = '', siteTenantId = '', from = '', to = '', status = '', plan = '', includeDeleted = false, refresh = false, signal } = {},
 ) {
   const endpoint = endpoints[section];
   if (!endpoint) return Promise.resolve({ items: [], total: 0, page, limit, pages: 0 });
@@ -37,6 +37,8 @@ export function getRecords(
   if (siteTenantId) query.set('siteTenantId', siteTenantId);
   if (from) query.set('from', from);
   if (to) query.set('to', to);
+  if (status) query.set('status', status);
+  if (plan) query.set('plan', plan);
   if (section === 'workers' && includeDeleted) query.set('includeDeleted', 'true');
   if (refresh) query.set('refresh', '1');
   return apiRequest(`${endpoint}?${query.toString()}`, { token, signal });
@@ -73,6 +75,20 @@ export function updateContractorPlan(tenantId, plan, billing, expiry, token) {
     method: 'PATCH',
     token,
     body: { plan, billing, expiry },
+  });
+}
+
+export function toggleContractorFreeze(tenantId, token) {
+  return apiRequest(`/admin/contractors/${encodeURIComponent(tenantId)}/freeze`, {
+    method: 'PATCH',
+    token,
+  });
+}
+
+export function toggleContractorDelete(tenantId, token) {
+  return apiRequest(`/admin/contractors/${encodeURIComponent(tenantId)}/delete`, {
+    method: 'PATCH',
+    token,
   });
 }
 

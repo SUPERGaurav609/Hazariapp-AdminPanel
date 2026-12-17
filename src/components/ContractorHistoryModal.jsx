@@ -218,6 +218,22 @@ export default function ContractorHistoryModal({
                   {contractor.subscriptionPlan}
                 </span>
               )}
+              {contractor?.userType && (
+                <span className="rounded-full bg-blue-500/20 px-2.5 py-0.5 text-[10px] font-medium text-blue-200">
+                  {contractor.userType}
+                </span>
+              )}
+              {(contractor?.isDeleted || contractor?.accountStatus === 'DELETED') && (
+                <span className="rounded-full bg-red-500/25 px-2.5 py-0.5 text-[10px] font-semibold text-red-200">
+                  DELETED (History Preserved)
+                </span>
+              )}
+              {!(contractor?.isDeleted || contractor?.accountStatus === 'DELETED') &&
+                (contractor?.isFrozen || contractor?.accountStatus === 'FROZEN') && (
+                <span className="rounded-full bg-amber-500/25 px-2.5 py-0.5 text-[10px] font-semibold text-amber-200">
+                  FROZEN (History Preserved)
+                </span>
+              )}
             </div>
             <h2 className="mt-2 truncate text-lg font-semibold tracking-tight">
               {contractor?.businessName || contractor?.name || tenantId}
@@ -226,6 +242,11 @@ export default function ContractorHistoryModal({
               {contractor?.name || '-'} &bull; {contractor?.phone || contractor?.email || '-'} &bull; Tenant:{' '}
               <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[11px] text-blue-100">{tenantId}</span>
             </p>
+            {(contractor?.district || contractor?.state || contractor?.country) && (
+              <p className="mt-1 text-xs text-slate-300">
+                Location: {[contractor.district, contractor.state, contractor.country].filter(Boolean).join(', ')}
+              </p>
+            )}
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <button
