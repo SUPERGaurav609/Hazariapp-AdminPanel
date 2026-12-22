@@ -40,7 +40,7 @@ const navGroups = [
     items: [
       { id: 'subscribers', label: 'Subscriber Count & Amount', icon: 'plan' },
       { id: 'advances', label: 'Advances & wages', icon: 'wallet' },
-      // { id: 'admob', label: 'AdMob Earned Amount', icon: 'chart' },
+      { id: 'admob', label: 'AdMob Earned Amount', icon: 'chart' },
     ],
   },
   {

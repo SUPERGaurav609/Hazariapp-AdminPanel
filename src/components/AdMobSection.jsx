@@ -19,6 +19,7 @@ export default function AdMobSection({ token }) {
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
+  const [portalFilter, setPortalFilter] = useState('ALL');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -82,6 +83,32 @@ export default function AdMobSection({ token }) {
   }
 
   const t = data.totals || {};
+  const allItems = data.items || [];
+  const workerItems = allItems.filter((row) => row.placement === 'WORKER_PORTAL');
+  const contractorItems = allItems.filter(
+    (row) => row.placement === 'CONTRACTOR_BANNER' || row.placement === 'INTERSTITIAL',
+  );
+  const sumStats = (list) =>
+    list.reduce(
+      (acc, row) => {
+        acc.earned += Number(row.earnedAmountInr || 0);
+        acc.impressions += Number(row.impressions || 0);
+        acc.clicks += Number(row.clicks || 0);
+        acc.count += 1;
+        return acc;
+      },
+      { earned: 0, impressions: 0, clicks: 0, count: 0 },
+    );
+  const workerStats = sumStats(workerItems);
+  const contractorStats = sumStats(contractorItems);
+
+  const visibleItems = allItems.filter((row) => {
+    if (portalFilter === 'WORKER') return row.placement === 'WORKER_PORTAL';
+    if (portalFilter === 'CONTRACTOR') {
+      return row.placement === 'CONTRACTOR_BANNER' || row.placement === 'INTERSTITIAL';
+    }
+    return true;
+  });
 
   return (
     <div className="space-y-6">
@@ -92,24 +119,61 @@ export default function AdMobSection({ token }) {
         <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-700">{notice}</p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {/* Overall AdMob Totals */}
+      <div className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total AdMob Earned</p>
           <p className="mt-2 text-2xl font-bold text-emerald-600">{formatInr(t.totalEarned)}</p>
           <p className="mt-1 text-[11px] text-slate-400">Across {data.items.length} entries</p>
         </div>
         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Worker Portal Earned</p>
-          <p className="mt-2 text-2xl font-bold text-blue-600">{formatInr(t.workerPortalEarned)}</p>
-          <p className="mt-1 text-[11px] text-slate-400">Worker Portal banners & interstitial</p>
-        </div>
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total Impressions</p>
           <p className="mt-2 text-2xl font-bold text-slate-900">{(t.totalImpressions || 0).toLocaleString('en-IN')}</p>
+          <p className="mt-1 text-[11px] text-slate-400">All placements combined</p>
         </div>
         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total Clicks</p>
           <p className="mt-2 text-2xl font-bold text-slate-900">{(t.totalClicks || 0).toLocaleString('en-IN')}</p>
+          <p className="mt-1 text-[11px] text-slate-400">All placements combined</p>
+        </div>
+      </div>
+
+      {/* Separate Worker Portal vs Contractor Portal Stats Cards */}
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="rounded-2xl border border-blue-200/80 bg-blue-50/40 p-5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-blue-700">Worker Portal AdMob</p>
+            <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-[10px] font-semibold text-blue-700">
+              {workerStats.count} entries
+            </span>
+          </div>
+          <p className="mt-2 text-2xl font-bold text-blue-700">{formatInr(workerStats.earned)}</p>
+          <div className="mt-3 flex flex-wrap gap-4 border-t border-blue-200/60 pt-3 text-xs text-slate-600">
+            <span>
+              Impressions: <strong className="text-slate-900">{workerStats.impressions.toLocaleString('en-IN')}</strong>
+            </span>
+            <span>
+              Clicks: <strong className="text-slate-900">{workerStats.clicks.toLocaleString('en-IN')}</strong>
+            </span>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-orange-200/80 bg-orange-50/40 p-5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-orange-700">Contractor Portal AdMob</p>
+            <span className="rounded-full bg-orange-100 px-2.5 py-0.5 text-[10px] font-semibold text-orange-700">
+              {contractorStats.count} entries
+            </span>
+          </div>
+          <p className="mt-2 text-2xl font-bold text-orange-600">{formatInr(contractorStats.earned)}</p>
+          <div className="mt-3 flex flex-wrap gap-4 border-t border-orange-200/60 pt-3 text-xs text-slate-600">
+            <span>
+              Impressions: <strong className="text-slate-900">{contractorStats.impressions.toLocaleString('en-IN')}</strong>
+            </span>
+            <span>
+              Clicks: <strong className="text-slate-900">{contractorStats.clicks.toLocaleString('en-IN')}</strong>
+            </span>
+          </div>
         </div>
       </div>
 
@@ -193,7 +257,29 @@ export default function AdMobSection({ token }) {
       </form>
 
       <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-        <h3 className="text-sm font-semibold text-slate-900">AdMob Earnings Ledger</h3>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-sm font-semibold text-slate-900">AdMob Earnings Ledger</h3>
+          <div className="flex items-center gap-1.5">
+            {[
+              { id: 'ALL', label: 'All Entries' },
+              { id: 'WORKER', label: 'Worker Portal' },
+              { id: 'CONTRACTOR', label: 'Contractor Portal' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setPortalFilter(tab.id)}
+                className={`rounded-lg px-3 py-1.5 text-[11px] font-semibold transition ${
+                  portalFilter === tab.id
+                    ? 'bg-slate-900 text-white'
+                    : 'border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
@@ -209,10 +295,10 @@ export default function AdMobSection({ token }) {
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr><td colSpan={6} className="py-8 text-center text-slate-400">Loading AdMob data...</td></tr>
-              ) : !data.items.length ? (
-                <tr><td colSpan={6} className="py-8 text-center text-slate-400">No AdMob entries recorded yet.</td></tr>
+              ) : !visibleItems.length ? (
+                <tr><td colSpan={6} className="py-8 text-center text-slate-400">No AdMob entries recorded for this filter.</td></tr>
               ) : (
-                data.items.map((row) => (
+                visibleItems.map((row) => (
                   <tr key={row.id}>
                     <td className="py-3 pr-4 font-medium text-slate-800">{row.date}</td>
                     <td className="py-3 pr-4"><span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">{row.placement}</span></td>
