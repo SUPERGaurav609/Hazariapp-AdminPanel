@@ -16,7 +16,7 @@ export default function AdminProfileSection({ session, onSessionUpdate }) {
   const [profile, setProfile] = useState(session.admin)
   const [displayName, setDisplayName] = useState(session.admin?.displayName || '')
   const [email, setEmail] = useState(session.admin?.email || '')
-  const [profilePassword, setProfilePassword] = useState('')
+  const [phone, setPhone] = useState(session.admin?.phone || '')
   const [profileMessage, setProfileMessage] = useState('')
   const [profileError, setProfileError] = useState(false)
   const [profileSaving, setProfileSaving] = useState(false)
@@ -35,6 +35,7 @@ export default function AdminProfileSection({ session, onSessionUpdate }) {
         setProfile(result.admin)
         setDisplayName(result.admin.displayName || '')
         setEmail(result.admin.email || '')
+        setPhone(result.admin.phone || '')
         onSessionUpdate(result.admin)
       })
       .catch((error) => {
@@ -52,11 +53,11 @@ export default function AdminProfileSection({ session, onSessionUpdate }) {
     setProfileMessage('')
     setProfileError(false)
     try {
-      const result = await updateAdminProfile(session.token, { displayName, email, currentPassword: profilePassword })
+      const result = await updateAdminProfile(session.token, { displayName, email, phone })
       setProfile(result.admin)
       setDisplayName(result.admin.displayName || '')
       setEmail(result.admin.email || '')
-      setProfilePassword('')
+      setPhone(result.admin.phone || '')
       onSessionUpdate(result.admin, result.token)
       setProfileMessage('Profile updated successfully.')
     } catch (error) {
@@ -108,7 +109,10 @@ export default function AdminProfileSection({ session, onSessionUpdate }) {
           <div className="-mt-11 grid size-20 shrink-0 place-items-center rounded-2xl border-4 border-white bg-orange-500 text-2xl font-bold text-white shadow-sm">{initial}</div>
           <div className="min-w-0 pb-1">
             <h2 className="truncate text-lg font-semibold text-slate-900">{profile?.displayName || 'Admin profile'}</h2>
-            <p className="mt-1 truncate text-xs text-slate-500">{profile?.email || 'Administrator account'}</p>
+            <p className="mt-1 truncate text-xs text-slate-500">
+              {profile?.email || 'Administrator account'}
+              {profile?.phone ? ` • ${profile.phone}` : ''}
+            </p>
           </div>
           <span className="sm:ml-auto sm:mb-2 inline-flex w-fit items-center gap-2 rounded-full bg-blue-50 px-3 py-1.5 text-[11px] font-semibold text-blue-700">
             <span className="size-1.5 rounded-full bg-blue-500" />Administrator
@@ -131,8 +135,8 @@ export default function AdminProfileSection({ session, onSessionUpdate }) {
             <input className={fieldClass} required type="email" maxLength={254} autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
           </label>
           <label className="block text-xs font-semibold text-slate-600">
-            Current password <span className="font-normal text-slate-400">(confirm this change)</span>
-            <input className={fieldClass} required type="password" autoComplete="current-password" value={profilePassword} onChange={(event) => setProfilePassword(event.target.value)} />
+            Registered mobile number <span className="font-normal text-slate-400">(for OTP password reset)</span>
+            <input className={fieldClass} type="tel" maxLength={15} autoComplete="tel" placeholder="10-digit mobile number" value={phone} onChange={(event) => setPhone(event.target.value)} />
           </label>
           <FormMessage message={profileMessage} error={profileError} />
           <button disabled={profileSaving} type="submit" className="rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-wait disabled:opacity-60">
